@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/aef/0.1/telemetry-segment.schema.json",
+  "title": "aef.telemetry-segment@1 payload (strawman)",
+  "description": "The manifest of a sealed batch of OpenTelemetry data. The manifest is small and holds no personal data, so it is carried inline in the entry. The data itself is the bytes named by `content`, held in the content store.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["signal", "content", "window", "source", "sequence"],
+  "properties": {
+    "signal": {"enum": ["traces", "logs", "metrics"]},
+    "content": {
+      "type": "object", "additionalProperties": false, "required": ["digest", "size", "media_type"],
+      "properties": {
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "size": {"type": "integer", "minimum": 0},
+        "media_type": {"type": "string", "description": "application/x-ndjson; profile=otlp-json, or application/x-protobuf-delimited; profile=otlp"}
+      }
+    },
+    "window": {
+      "type": "object", "additionalProperties": false, "required": ["start", "end"],
+      "properties": {"start": {"type": "string"}, "end": {"type": "string"}},
+      "description": "Earliest and latest timestamps in the data (RFC 3339 UTC). An observation about the bytes, not a claim that everything in the window is present."
+    },
+    "source": {
+      "type": "object", "required": ["resource", "collector"],
+      "properties": {
+        "resource": {"type": "object", "description": "OTel resource attributes that identify the emitter, at least service.name and deployment.environment.name where known."},
+        "collector": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "version": {"type": "string"}, "pipeline": {"type": "string"}}}
+      }
+    },
+    "sequence": {
+      "type": "object", "additionalProperties": false, "required": ["stream_id", "index", "previous_digest"],
+      "properties": {
+        "stream_id": {"type": "string"},
+        "index": {"type": "integer", "minimum": 0},
+        "previous_digest": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$", "description": "content.digest of the previous segment in this stream; null for the first. Makes a missing segment detectable by anyone holding the stream."}
+      }
+    },
+    "counts": {"type": "object", "properties": {"spans": {"type": "integer"}, "log_records": {"type": "integer"}, "data_points": {"type": "integer"}, "dropped_reported": {"type": "integer"}}},
+    "semconv": {"type": "array", "items": {"type": "object", "required": ["name", "version"], "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "stability": {"type": "string"}}}},
+    "capture": {
+      "type": "object",
+      "properties": {
+        "content": {"enum": ["NO_CONTENT", "SPAN_ONLY", "EVENT_ONLY", "SPAN_AND_EVENT", "unknown"], "description": "Mirrors OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT."},
+        "sampling": {"type": "object", "properties": {"policy": {"enum": ["always_on", "ratio", "tail", "unknown"]}, "ratio": {"type": "number", "minimum": 0, "maximum": 1}}}
+      }
+    },
+    "completeness": {"type": "object", "required": ["claim"], "properties": {"claim": {"enum": ["complete", "partial", "unknown"]}, "basis": {"type": "string"}}, "description": "What the collector knows about gaps. `unknown` is the honest default."},
+    "trace_index": {"type": "object", "properties": {"digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}, "description": "Optional separate object listing the trace_ids in the segment, so a result can be linked to its traces without reading the data."}
+  }
+}

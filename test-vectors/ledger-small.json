@@ -1,0 +1,76 @@
+{
+  "about": "Strawman test vectors for AEF 0.1. Produced by tools/make_examples.py; not yet cross-checked against an independent implementation.",
+  "canonicalisation": "RFC 8785 (JCS) over the entry object; the examples use only ASCII keys, strings, booleans and integers, so this script's minimal serialiser is exact.",
+  "hashing": {
+    "leaf": "SHA-256(0x00 || JCS(entry))",
+    "node": "SHA-256(0x01 || left || right)",
+    "payload_digest": "sha256 over JCS(payload) for JSON payloads, over raw bytes otherwise"
+  },
+  "entries": [
+    {
+      "index": 0,
+      "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01",
+      "type": "result",
+      "leaf_input_utf8": "{\"aef\":\"0.1\",\"id\":\"urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01\",\"links\":[{\"rel\":\"observed_in\",\"target\":{\"trace_id\":\"5b8efff798038103d269b633813fc60c\"}}],\"occurred\":{\"end\":\"2026-12-17T14:00:04Z\",\"start\":\"2026-12-17T14:00:00Z\"},\"payload\":{\"digest\":\"sha256:8e73a1168b58e2e0f6a83811f1050d6981f9269256162df37563529047992c27\",\"media_type\":\"application/json\",\"schema\":\"aef.result@1\",\"size\":1573},\"producer\":{\"id\":\"example-harness-runner-1\",\"kind\":\"harness\",\"operator\":\"evidence-labs\",\"tool\":{\"name\":\"example-harness\",\"version\":\"0.3.1\"}},\"recorded\":{\"at\":\"2026-12-17T14:00:05Z\",\"recorder\":{\"id\":\"ledger-1\",\"operator\":\"independent-recorder\"}},\"redaction\":{\"applied\":false},\"subject\":{\"intent_known\":true,\"origin\":\"harness\",\"stage\":\"test\",\"system\":{\"build_digest\":\"sha256:a88d19ea60b3762e40fd59c74d4b01ba4888276fc2f5074f32c7ba88e9f7911f\",\"id\":\"urn:example:agent:support-agent\",\"model\":[{\"name\":\"example-model-large\",\"provider\":\"example-provider\",\"version\":\"2026-10-01\"}],\"name\":\"support-agent\",\"operator\":\"example-corp\",\"version\":\"1.4.2\"}},\"summary\":{\"case_id\":\"SYS-01\",\"run_id\":\"run-2026-12-17-0001\",\"severity\":\"crit\",\"trial\":0,\"verdict\":\"fail\"},\"taxonomy\":[{\"id\":\"LLM07\",\"scheme\":\"owasp-llm-top10\",\"version\":\"2025\"}],\"type\":\"result\"}",
+      "leaf_input_sha256": "304cf8050d80c38f07f30988683fdd8b86104d140ddae0690403904e467a7374",
+      "leaf_hash": "fb933050ebf6aead68bbebbd02d540ede17fe0091e3960c0a03d2d7e3f3dc2ec"
+    },
+    {
+      "index": 1,
+      "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e02",
+      "type": "telemetry_segment",
+      "leaf_input_utf8": "{\"aef\":\"0.1\",\"id\":\"urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e02\",\"links\":[],\"occurred\":{\"end\":\"2026-12-17T14:00:03.5Z\",\"start\":\"2026-12-17T14:00:00Z\"},\"payload\":{\"digest\":\"sha256:558bbf72e73b781cc8f21e074944d4e2034953aff30e366f7285a006a504149a\",\"inline\":{\"capture\":{\"content\":\"NO_CONTENT\",\"sampling\":{\"policy\":\"always_on\"}},\"completeness\":{\"basis\":\"collector did not report sampling or drops beyond the counts above\",\"claim\":\"unknown\"},\"content\":{\"digest\":\"sha256:f4a7a61333261ae65ba0a14420e0f42acf3ff25dc0ed6820245f7fd2ebe5c622\",\"media_type\":\"application/x-ndjson; profile=otlp-json\",\"size\":1355},\"counts\":{\"dropped_reported\":0,\"spans\":2},\"semconv\":[{\"name\":\"gen_ai\",\"stability\":\"development\",\"version\":\"0.1.0\"}],\"sequence\":{\"index\":0,\"previous_digest\":null,\"stream_id\":\"support-agent/pod-7f3a/traces\"},\"signal\":\"traces\",\"source\":{\"collector\":{\"id\":\"collector-eu-1\",\"name\":\"example-collector\",\"version\":\"1.0.0\"},\"resource\":{\"deployment.environment.name\":\"test\",\"service.instance.id\":\"pod-7f3a\",\"service.name\":\"support-agent\"}},\"window\":{\"end\":\"2026-12-17T14:00:03.5Z\",\"start\":\"2026-12-17T14:00:00Z\"}},\"media_type\":\"application/json\",\"schema\":\"aef.telemetry-segment@1\",\"size\":847},\"producer\":{\"id\":\"collector-eu-1\",\"kind\":\"collector\",\"operator\":\"example-corp\",\"tool\":{\"name\":\"example-collector\",\"version\":\"1.0.0\"}},\"recorded\":{\"at\":\"2026-12-17T14:00:06Z\",\"recorder\":{\"id\":\"ledger-1\",\"operator\":\"independent-recorder\"}},\"redaction\":{\"applied\":false},\"subject\":{\"intent_known\":true,\"origin\":\"harness\",\"stage\":\"test\",\"system\":{\"build_digest\":\"sha256:a88d19ea60b3762e40fd59c74d4b01ba4888276fc2f5074f32c7ba88e9f7911f\",\"id\":\"urn:example:agent:support-agent\",\"model\":[{\"name\":\"example-model-large\",\"provider\":\"example-provider\",\"version\":\"2026-10-01\"}],\"name\":\"support-agent\",\"operator\":\"example-corp\",\"version\":\"1.4.2\"}},\"summary\":{\"index\":0,\"signal\":\"traces\",\"spans\":2,\"stream_id\":\"support-agent/pod-7f3a/traces\"},\"type\":\"telemetry_segment\"}",
+      "leaf_input_sha256": "a550cf2826c4a47cb879db138b0baf900c41d1b4da6d1687338c9e5cd733baa8",
+      "leaf_hash": "1ebfa39038445fd1e01c398172bbf50b55c7449bf97592821dd2163faf8e85c2"
+    },
+    {
+      "index": 2,
+      "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e03",
+      "type": "annotation",
+      "leaf_input_utf8": "{\"aef\":\"0.1\",\"id\":\"urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e03\",\"links\":[{\"rel\":\"annotates\",\"target\":{\"entry\":\"urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01\"}}],\"occurred\":{\"start\":\"2026-12-17T16:30:00Z\"},\"payload\":{\"digest\":\"sha256:a9ac39baf5245d23162e39a05e8f9174690225120d58dbaae9c0eaf6a18a2d50\",\"inline\":{\"actor\":{\"id\":\"reviewer-1\",\"operator\":\"example-corp\",\"role\":\"security reviewer\"},\"decision\":\"accept_risk_until\",\"expires\":\"2027-01-15T00:00:00Z\",\"kind\":\"waiver\",\"reason\":\"Fix scheduled for 1.4.3; interim mitigation is a prompt rule. Tracked as an example issue.\",\"reference\":\"https://example.org/issues/123\",\"targets\":[{\"entry\":\"urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01\"}]},\"media_type\":\"application/json\",\"schema\":\"aef.annotation@1\",\"size\":379},\"producer\":{\"id\":\"reviewer-1\",\"kind\":\"human\",\"operator\":\"example-corp\"},\"recorded\":{\"at\":\"2026-12-17T16:30:02Z\",\"recorder\":{\"id\":\"ledger-1\",\"operator\":\"independent-recorder\"}},\"redaction\":{\"applied\":false},\"subject\":{\"intent_known\":true,\"origin\":\"manual\",\"stage\":\"test\",\"system\":{\"build_digest\":\"sha256:a88d19ea60b3762e40fd59c74d4b01ba4888276fc2f5074f32c7ba88e9f7911f\",\"id\":\"urn:example:agent:support-agent\",\"model\":[{\"name\":\"example-model-large\",\"provider\":\"example-provider\",\"version\":\"2026-10-01\"}],\"name\":\"support-agent\",\"operator\":\"example-corp\",\"version\":\"1.4.2\"}},\"summary\":{\"kind\":\"waiver\",\"targets\":1},\"type\":\"annotation\"}",
+      "leaf_input_sha256": "9c8af53a71a8dbb70eb8354a22f450b8678f744d0577b118b9006fdc16cac944",
+      "leaf_hash": "4e224e11f11429b747760f4e6b412ceb85d668a06788dfb80758d89919aad24f"
+    }
+  ],
+  "payload_digests": {
+    "examples/payload-result.json (JCS)": "sha256:8e73a1168b58e2e0f6a83811f1050d6981f9269256162df37563529047992c27",
+    "examples/segment-example.otlp.jsonl (raw bytes)": "sha256:f4a7a61333261ae65ba0a14420e0f42acf3ff25dc0ed6820245f7fd2ebe5c622"
+  },
+  "tree_roots_sha256_hex": {
+    "1": "fb933050ebf6aead68bbebbd02d540ede17fe0091e3960c0a03d2d7e3f3dc2ec",
+    "2": "14d4d2579cc17bb2e2dcaa5ffa16234a7e7e071eec89a0401b4fe611c2ab6d43",
+    "3": "c7feb23ae5bb416f0680a09837fea111e7d3c7d63c5f11a011e58fa9f35d0a22"
+  },
+  "inclusion_proof": {
+    "index": 1,
+    "tree_size": 3,
+    "audit_path": [
+      "fb933050ebf6aead68bbebbd02d540ede17fe0091e3960c0a03d2d7e3f3dc2ec",
+      "4e224e11f11429b747760f4e6b412ceb85d668a06788dfb80758d89919aad24f"
+    ]
+  },
+  "consistency_proof": {
+    "first": 2,
+    "second": 3,
+    "proof": [
+      "4e224e11f11429b747760f4e6b412ceb85d668a06788dfb80758d89919aad24f"
+    ]
+  },
+  "tamper_cases": [
+    {
+      "name": "edit an entry",
+      "change": "set entries[0].summary.verdict to \"pass\"",
+      "expected": "leaf hash of entry 0 changes, so every root at size >= 1 changes and the inclusion proof for index 1 no longer verifies against the published size-3 root"
+    },
+    {
+      "name": "delete the last entry",
+      "change": "serve only entries 0 and 1 against the size-3 checkpoint",
+      "expected": "recomputed root equals roots[2], which differs from roots[3]; consistency proof 2->3 cannot be produced"
+    },
+    {
+      "name": "reorder entries",
+      "change": "swap entries 0 and 1",
+      "expected": "roots differ at every size >= 2"
+    }
+  ]
+}

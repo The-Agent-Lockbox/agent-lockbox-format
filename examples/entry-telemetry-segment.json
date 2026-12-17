@@ -1,0 +1,110 @@
+{
+  "aef": "0.1",
+  "type": "telemetry_segment",
+  "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e02",
+  "subject": {
+    "system": {
+      "id": "urn:example:agent:support-agent",
+      "name": "support-agent",
+      "version": "1.4.2",
+      "build_digest": "sha256:a88d19ea60b3762e40fd59c74d4b01ba4888276fc2f5074f32c7ba88e9f7911f",
+      "operator": "example-corp",
+      "model": [
+        {
+          "provider": "example-provider",
+          "name": "example-model-large",
+          "version": "2026-10-01"
+        }
+      ]
+    },
+    "stage": "test",
+    "origin": "harness",
+    "intent_known": true
+  },
+  "producer": {
+    "id": "collector-eu-1",
+    "kind": "collector",
+    "operator": "example-corp",
+    "tool": {
+      "name": "example-collector",
+      "version": "1.0.0"
+    }
+  },
+  "occurred": {
+    "start": "2026-12-17T14:00:00Z",
+    "end": "2026-12-17T14:00:03.5Z"
+  },
+  "payload": {
+    "schema": "aef.telemetry-segment@1",
+    "media_type": "application/json",
+    "digest": "sha256:558bbf72e73b781cc8f21e074944d4e2034953aff30e366f7285a006a504149a",
+    "size": 847,
+    "inline": {
+      "signal": "traces",
+      "content": {
+        "digest": "sha256:f4a7a61333261ae65ba0a14420e0f42acf3ff25dc0ed6820245f7fd2ebe5c622",
+        "size": 1355,
+        "media_type": "application/x-ndjson; profile=otlp-json"
+      },
+      "window": {
+        "start": "2026-12-17T14:00:00Z",
+        "end": "2026-12-17T14:00:03.5Z"
+      },
+      "source": {
+        "resource": {
+          "service.name": "support-agent",
+          "service.instance.id": "pod-7f3a",
+          "deployment.environment.name": "test"
+        },
+        "collector": {
+          "id": "collector-eu-1",
+          "name": "example-collector",
+          "version": "1.0.0"
+        }
+      },
+      "sequence": {
+        "stream_id": "support-agent/pod-7f3a/traces",
+        "index": 0,
+        "previous_digest": null
+      },
+      "counts": {
+        "spans": 2,
+        "dropped_reported": 0
+      },
+      "semconv": [
+        {
+          "name": "gen_ai",
+          "version": "0.1.0",
+          "stability": "development"
+        }
+      ],
+      "capture": {
+        "content": "NO_CONTENT",
+        "sampling": {
+          "policy": "always_on"
+        }
+      },
+      "completeness": {
+        "claim": "unknown",
+        "basis": "collector did not report sampling or drops beyond the counts above"
+      }
+    }
+  },
+  "summary": {
+    "signal": "traces",
+    "stream_id": "support-agent/pod-7f3a/traces",
+    "index": 0,
+    "spans": 2
+  },
+  "links": [],
+  "redaction": {
+    "applied": false
+  },
+  "recorded": {
+    "at": "2026-12-17T14:00:06Z",
+    "recorder": {
+      "id": "ledger-1",
+      "operator": "independent-recorder"
+    }
+  }
+}

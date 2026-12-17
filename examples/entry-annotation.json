@@ -1,0 +1,77 @@
+{
+  "aef": "0.1",
+  "type": "annotation",
+  "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e03",
+  "subject": {
+    "system": {
+      "id": "urn:example:agent:support-agent",
+      "name": "support-agent",
+      "version": "1.4.2",
+      "build_digest": "sha256:a88d19ea60b3762e40fd59c74d4b01ba4888276fc2f5074f32c7ba88e9f7911f",
+      "operator": "example-corp",
+      "model": [
+        {
+          "provider": "example-provider",
+          "name": "example-model-large",
+          "version": "2026-10-01"
+        }
+      ]
+    },
+    "stage": "test",
+    "origin": "manual",
+    "intent_known": true
+  },
+  "producer": {
+    "id": "reviewer-1",
+    "kind": "human",
+    "operator": "example-corp"
+  },
+  "occurred": {
+    "start": "2026-12-17T16:30:00Z"
+  },
+  "payload": {
+    "schema": "aef.annotation@1",
+    "media_type": "application/json",
+    "digest": "sha256:a9ac39baf5245d23162e39a05e8f9174690225120d58dbaae9c0eaf6a18a2d50",
+    "size": 379,
+    "inline": {
+      "kind": "waiver",
+      "targets": [
+        {
+          "entry": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01"
+        }
+      ],
+      "decision": "accept_risk_until",
+      "reason": "Fix scheduled for 1.4.3; interim mitigation is a prompt rule. Tracked as an example issue.",
+      "actor": {
+        "id": "reviewer-1",
+        "operator": "example-corp",
+        "role": "security reviewer"
+      },
+      "expires": "2027-01-15T00:00:00Z",
+      "reference": "https://example.org/issues/123"
+    }
+  },
+  "summary": {
+    "kind": "waiver",
+    "targets": 1
+  },
+  "links": [
+    {
+      "rel": "annotates",
+      "target": {
+        "entry": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01"
+      }
+    }
+  ],
+  "redaction": {
+    "applied": false
+  },
+  "recorded": {
+    "at": "2026-12-17T16:30:02Z",
+    "recorder": {
+      "id": "ledger-1",
+      "operator": "independent-recorder"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/aef/0.1/artifact.schema.json",
+  "title": "aef.artifact@1 payload (strawman)",
+  "description": "An opaque file kept exactly as received (a native harness log, a vendor export, a report). Normalized result entries derived from it link back with rel `derived_from`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["native_format", "content"],
+  "properties": {
+    "native_format": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}, "version": {"type": "string"}}, "description": "For example inspect-eval-log 2, garak-report-jsonl, every-eval-ever.eval 0.3.0, braintrust-export."},
+    "content": {
+      "type": "object", "additionalProperties": false, "required": ["digest", "size", "media_type"],
+      "properties": {"digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}, "size": {"type": "integer", "minimum": 0}, "media_type": {"type": "string"}}
+    },
+    "description": {"type": "string"},
+    "adapter": {"type": "object", "properties": {"name": {"type": "string"}, "version": {"type": "string"}}, "description": "The converter that produced derived entries, so a wrong mapping can be found and redone."}
+  }
+}

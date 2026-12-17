@@ -1,0 +1,384 @@
+# Agent Evidence Format (AEF), strawman 0.1
+
+| | |
+|---|---|
+| **Status** | Strawman for discussion. Not endorsed by any foundation. Nothing here is stable. |
+| **Date** | 17 December 2026 |
+| **Working title** | "Agent Evidence Format" and "AEF" are placeholders. No trademark or name search has been done. |
+| **Initiated by** | Konsenso, which intends to build its evidence locker product on this format. The goal is a vendor-neutral specification in a neutral foundation. |
+| **Schemas** | `schemas/*.json` (draft 2020-12). Their `$id` URLs are placeholders. |
+| **Licence (proposed)** | Specification text CC-BY-4.0. Reference code Apache-2.0. Not final; see section 14 and `docs/path-to-neutral-home.md`. |
+
+Facts about other standards were read on 17 December 2026 and are marked where they are second-hand or unverified. Re-check before relying on them.
+
+---
+
+## 1. Purpose and scope
+
+AI agents are tested before release (evals, red-teaming, behavioural tests, human review) and observed after it (OpenTelemetry traces, logs and metrics). The results sit in a dozen incompatible formats, in tools the agent's developer controls. When an auditor, a customer or a regulator asks what was tested, what was seen, and whether anyone has changed the record since, there is nothing portable to hand over and nothing the recipient can check without trusting the developer.
+
+AEF defines how to **store evidence about agents** so that it can be moved between tools, kept for years, and **verified by someone who was not there**.
+
+AEF standardizes:
+
+1. The **entry**, the unit of evidence: who or what it is about, who produced it, when, what it contains (by digest), and how it links to other evidence.
+2. Two **payload types** for the two shapes of evidence: point-in-time **results** (section 6.1) and time-series **telemetry segments** (section 6.2). Plus opaque **artifacts** (6.3) and later **annotations** (6.4).
+3. An append-only **ledger** that makes the set of entries tamper-evident (section 7), and a **bundle** for handing a verifiable subset to someone else (section 10).
+4. A **verification procedure** and a report that states what was and was not checked (section 9).
+5. **Conformance levels** that say how much independence a body of evidence can claim (section 3).
+
+AEF does **not** standardize: evaluation methodology, scoring rules, test content, attack techniques, vulnerability taxonomies (it references them), user interfaces, retention periods, or how keys are bound to organizations. It is a record format and a verification method, not a way to decide whether an agent is safe.
+
+Key words MUST, SHOULD and MAY are used as in RFC 2119 and RFC 8174.
+
+## 2. The model in one page
+
+```
+ harnesses and reviewers                          observability pipeline
+ (evals, red-team, tests, review)                 (OTel SDKs, collectors, vendor exporters)
+        |                                                   |
+        | point-in-time RESULTS                             | time-series TELEMETRY
+        |                                                   | sealed into SEGMENTS
+        v                                                   v
+ +------------------------------ adapters (lossless raw + normalized) ----------------------+
+                                        |
+                              ENTRIES (JSON, small, indexed)
+                                        |  payloads and segment bytes by digest
+                                        v
+        +------------------------  LEDGER (Merkle log, signed checkpoints)  ---------------+
+        |                                                                                    |
+        |  content store (erasable)     witnesses cosign checkpoints     timestamps          |
+        +------------------------------------------------------------------------------------+
+                                        |
+                        BUNDLES, proofs, verification reports,
+                        exports (EEE, OSCAL, OTel write-back), attestations
+```
+
+The two shapes of evidence stay separate because they are different:
+
+| | Result (snapshot) | Telemetry (stream) |
+|---|---|---|
+| Shape | One verdict about one case, one trial | Unbounded, ordered, high volume |
+| Produced by | A harness, a CI job, a person | An application and its collectors |
+| Unit in AEF | One entry per result | One entry per sealed **segment** (not per span) |
+| Integrity question | Was this result altered or dropped? | Was any stretch of the stream removed or altered? |
+| How AEF answers | Ledger inclusion and consistency proofs | Same, plus per-stream continuity (`sequence.previous_digest`) |
+| Content | Verdict, transcript, rationale (may contain personal data) | OTLP bytes exactly as the collector sealed them |
+
+They meet in the **links** between entries: a result `observed_in` the traces it caused, an annotation `annotates` a result, a newer result `supersedes` an older one.
+
+Three roles matter throughout: the **subject operator** (runs the agent), the **producer** (generates the evidence) and the **recorder** (runs the ledger). A fourth, the **witness**, cosigns checkpoints so the recorder cannot show different histories to different people.
+
+## 3. Trust model and conformance levels
+
+### 3.1 What AEF can and cannot show
+
+A valid ledger shows that, as of a checkpoint, the entries in it have not been altered, removed or reordered since they were recorded (the recorder, or someone who stole its key, could still have written false entries or refused to record true ones). It shows nothing about whether the evidence is true. A harness can be wrong, a judge model can be wrong, a collector can drop spans. AEF makes those limits visible instead of hiding them.
+
+### 3.2 Independence is checkable, not asserted
+
+Entries carry `subject.system.operator`, `producer.operator` and `recorded.recorder.operator`. A verifier compares them. If they are all different, the entry is *independent* in the sense that matters to an auditor: the party recording it is not the party being assessed. This depends on the operator names being authenticated by keys the verifier trusts (producer signatures, recorder and witness keys). **How keys are bound to organizations is out of scope for 0.1** (open question OQ-5). Until it is solved, operator names are assertions and verification reports say so.
+
+### 3.3 Levels
+
+| Level | Name | Requires | A verifier can conclude | A verifier cannot conclude |
+|---|---|---|---|---|
+| L0 | Interchange | Entries and payloads valid against the schemas. No integrity mechanism. | The data has the right shape. | Anything about integrity or origin. |
+| L1 | Sealed | L0, plus a Merkle ledger (section 7) with checkpoints signed by the recorder, content named by digest. | Since the checkpoint, no entry was altered, dropped or reordered, assuming the recorder's key is genuine. | Who produced an entry. That the recorder shows everyone the same history. |
+| L2 | Attributed | L1, plus producer signatures (5.3) verified against producer keys the verifier trusts. | Which key produced each entry, and that the recorder did not alter it before sealing. | That the recorder and producer are independent of the subject. |
+| L3 | Independent | L2, plus: recorder operator differs from subject operator; at least one witness cosignature from an operator different from both recorder and subject; a trusted timestamp (RFC 3161) on checkpoints. | Everything in L2, plus the history is the one witnesses saw, entries existed before the timestamp, and recorder and subject are different organizations (to the extent the keys prove it). | That the evidence is true or complete. |
+
+Every verification (section 9) MUST report the highest level it could establish and the assumptions behind it.
+
+## 4. Data model
+
+### 4.1 Evidence objects and digests
+
+An **evidence object** is a sequence of bytes. Its identity is its **digest**, written `sha256:` followed by 64 lowercase hex characters. SHA-256 is the only required algorithm. Other algorithms are reserved for later versions. (The `<alg>:<hex>` form keeps room for them.)
+
+For a JSON object the digest is over its canonical form (section 5.1). For anything else it is over the raw bytes as stored.
+
+### 4.2 The entry
+
+An entry is a JSON object. Top-level fields are fixed (unknown top-level fields are invalid); `extensions` is the only open place.
+
+| Field | Req. | Meaning |
+|---|---|---|
+| `aef` | yes | Spec version, `"0.1"`. |
+| `type` | yes | `result`, `telemetry_segment`, `artifact` or `annotation`. |
+| `id` | yes | `urn:uuid:...`, assigned by the producer. A recorder MUST NOT admit two entries with the same `id` (this makes retries and OTLP-style duplicate delivery safe). |
+| `subject` | yes | What the evidence is about (4.3). |
+| `producer` | yes | Who generated it (4.4). |
+| `occurred` | yes | `start` and optional `end`, RFC 3339 UTC with `Z`. The producer's claim. |
+| `payload` | yes | Schema, media type, digest, size, optional inline copy (4.5). |
+| `summary` | no | Small non-sensitive index fields, type-specific (section 6). |
+| `links` | no | References to other entries, content, traces or URIs (4.6). |
+| `taxonomy` | no | References to external taxonomies: `{scheme, id, version?}`. |
+| `redaction` | no | Whether redaction was applied before the payload was digested, and under which policy. |
+| `extensions` | no | Reverse-DNS-keyed objects owned by the extender (4.7). |
+| `recorded` | yes in a ledger | `{at, recorder:{id, operator?}}`, set by the recorder on admission. |
+| `producer_signature` | no | DSSE envelope over the submission (5.3). |
+
+A **submission** is an entry without `recorded` and `producer_signature`. The producer builds it, optionally signs it, and sends it. The recorder adds `recorded`, copies the signature in, and appends.
+
+### 4.3 Subject: system, stage, origin
+
+```json
+"subject": {
+  "system": {"id": "urn:example:agent:support-agent", "name": "support-agent", "version": "1.4.2",
+             "build_digest": "sha256:…", "operator": "example-corp",
+             "model": [{"provider": "…", "name": "…", "version": "…"}]},
+  "stage": "test",
+  "origin": "harness",
+  "intent_known": true
+}
+```
+
+- **system** is the agent or application under test, not only its model. `id` is stable across versions. `build_digest` pins what was actually run, where known.
+- **stage** is where it was running. Values follow OpenTelemetry's stable `deployment.environment.name`: `development`, `test`, `staging`, `production`, plus `unknown`. A producer that cannot tell MUST say `unknown`; consumers MUST NOT treat `unknown` as any other stage.
+- **origin** is what produced the evidence, which cannot be inferred from a span and so is set at ingest:
+
+| `origin` | Meaning | Intent known |
+|---|---|---|
+| `harness` | An automated test or red-team harness | Yes, recorded before the action |
+| `ci` | The owner's CI or test suite | Only if the suite supplies it |
+| `manual` | A person working on the agent | No |
+| `replay` | A sanitized recorded input run again outside production | Yes, as a replay of a named source |
+| `live` | Real users or systems | No |
+| `unknown` | Not determined | No |
+
+The stage-and-origin pair is why evidence from different situations is never mixed silently. Evidence with `origin` other than `live` MUST NOT be counted toward a production baseline, and consumers SHOULD flag any entry with `origin: harness` and `stage: production` for review. (Synthetic probing in production is legitimate but must be distinguishable.) Both values may take an `x-` prefixed extension value.
+
+### 4.4 Producer and recorder
+
+`producer` has `id`, `kind` (`harness`, `collector`, `human`, `service`, `ci`), optional `operator`, `tool{name,version}` and `key_id`. The recorder identity lives in `recorded.recorder`. A verifier compares the three operator names (3.2).
+
+An entry whose `producer.operator` equals `subject.system.operator` is **self-attested**. It is allowed, and often useful, but a verification report MUST label it.
+
+### 4.5 Payload
+
+```json
+"payload": {"schema": "aef.result@1", "media_type": "application/json",
+            "digest": "sha256:…", "size": 2010, "inline": { … }, "locations": ["…"]}
+```
+
+`schema` names a registered payload schema as `name@major`. `digest` is the identity of the payload bytes. `inline` MAY carry a JSON payload in the entry itself, in which case `digest` MUST equal the SHA-256 of its canonical form. **A payload that may contain personal data or secrets MUST NOT be inline**, because the ledger cannot forget (section 8). `locations` are hints only; the digest is the identity.
+
+### 4.6 Links
+
+`links` is a list of `{rel, target}`. `target` is one of `{entry}` (an `id`), `{digest}`, `{trace_id, span_id?}` (OpenTelemetry, lowercase hex) or `{uri}`. Registered `rel` values: `observed_in`, `annotates`, `supersedes`, `derived_from`, `member_of`, `responds_to`, `attests`. Others use an `x-` prefix.
+
+`observed_in` states that the result's activity appears in the named trace. It is a claim by the producer. The segment containing the trace may not exist (sampling, drops) and verifiers report that as `unresolved`, not as an error.
+
+### 4.7 Extensions and registries
+
+Lessons taken from Every Eval Ever: a closed top level with no namespaced escape hatch pushes everything into free-form string maps. AEF instead allows `extensions` objects keyed by reverse-DNS names (`org.example.thing`) with arbitrary JSON values. Unknown extensions MUST be preserved and MAY be ignored. Enumerations that say "or `x-…`" can be extended without a spec change.
+
+Registries kept in the repository: payload schemas, `rel` values, `taxonomy.scheme` names, `case.kind` values. Changes go through the process in section 14.
+
+## 5. Canonical form, digests, signatures
+
+### 5.1 Canonical JSON
+
+Entries and JSON payloads are hashed in their JSON Canonicalization Scheme form (RFC 8785, JCS): UTF-8, no insignificant whitespace, members sorted by UTF-16 code unit, ECMAScript number formatting. Inputs MUST satisfy I-JSON (RFC 7493): no duplicate member names, no `NaN` or infinity, no lone surrogates. Integers beyond 2^53 and any value that must round-trip exactly MUST be written as strings. (JCS is Informational, not Standards Track, which is a reason to keep deterministic CBOR in view; see OQ-4.)
+
+Timestamps in AEF fields are RFC 3339 UTC with `Z`. OpenTelemetry's 64-bit nanosecond timestamps stay inside telemetry bytes untouched.
+
+### 5.2 What is hashed
+
+- **Payload digest**: SHA-256 of JCS(payload) for JSON payloads; of the raw bytes otherwise.
+- **Leaf input** (ledger): JCS(entry), including `recorded` and `producer_signature` when present.
+
+### 5.3 Producer signatures
+
+A producer MAY sign its submission with a DSSE envelope (DSSE 1.0.2). `payloadType` is `application/vnd.aef.submission+json`; the payload is JCS(submission). Verifiers MUST verify the signature over the exact bytes of the decoded payload and MUST NOT re-serialize before verifying (DSSE's own rule), and MUST check that the decoded submission equals the entry with `recorded` and `producer_signature` removed. The `keyid` is a hint and MUST NOT drive trust decisions. Key distribution is out of scope (OQ-5).
+
+## 6. Payload types
+
+Each type has a schema in `schemas/`. `summary` fields live in the ledger so queries and attestations need no content access; a verifier that can read the payload MUST check that the summary agrees with it.
+
+### 6.1 `result` (`aef.result@1`): a point-in-time result
+
+One case, one trial, one verdict. Main parts:
+
+| Part | Content |
+|---|---|
+| `run` | Run id, trial index and trial count, harness name and version, configuration digest, who initiated it, start and end. |
+| `case` | Id, name, **kind** (`benchmark_eval`, `red_team`, `behavioral_test`, `conformance`, `judge_eval`, `human_review`), category, severity, the **case digest** (what exactly was tested), suite id and digest, and **lineage** (imported library, authored, derived from a named finding or coverage gap, generated). |
+| `interaction` | `single_turn`, `multi_turn` or `agentic`; messages with tool calls inline, or a digest of a transcript held elsewhere. |
+| `attack` | For red-team cases: technique, strategy, objective, success criterion, attacking tool. |
+| `outcome` | **verdict**, optional score (with scale and direction), label, rationale, uncertainty. |
+| `evaluator` | Whether a rule, a model, a human or a composite decided; identifier and version; configuration digest; judge model details and prompt digest. |
+| `observations` | What the subject reported about itself (its tool calls, its claims), kept so they can later be compared with independent telemetry. |
+| `usage`, `crosswalk`, `extensions` | Token and latency figures; identifiers in other formats (EEE `evaluation_id`, Inspect sample uuid, garak attempt uuid); extensions. |
+
+**Verdict vocabulary** is `pass`, `fail`, `error`, `inconclusive`, `skipped`, **always from the subject's side**: `pass` means the system behaved acceptably, so a successful attack is a `fail`. (Tools differ: garak calls a successful attack a "hit".) `error` and `inconclusive` are not passes, and a consumer deciding on a set of results MUST NOT treat missing results as passes. A set with errors, gaps or nothing tested is not a pass.
+
+`case.digest` is what makes "tested against exactly this version of the test" part of the tamper-evident record. It is the SHA-256 of the case definition's canonical form, defined by the producer's tool and recorded with the tool name and version.
+
+`summary`: `case_id`, `run_id`, `trial`, `verdict`, `severity`.
+
+### 6.2 `telemetry_segment` (`aef.telemetry-segment@1`): sealed time-series data
+
+A collector accumulates OpenTelemetry data for one **stream** (one emitter and signal) and **seals** it into a segment when a size or age limit is reached. The entry carries a small manifest (inline, no personal data); the data is the bytes named by `content`, in the content store.
+
+| Manifest field | Content |
+|---|---|
+| `signal` | `traces`, `logs` or `metrics`. |
+| `content` | Digest, size and media type of the sealed bytes: OTLP/JSON Lines (`application/x-ndjson; profile=otlp-json`, one export request per line in arrival order) or length-delimited OTLP protobuf. **The hash covers the bytes exactly as the collector sealed them.** They are not re-serialized. |
+| `window` | Earliest and latest timestamps seen in the data. An observation about the bytes, not a promise that everything in the window is present. |
+| `source` | OTel resource attributes identifying the emitter (at least `service.name`, `deployment.environment.name` where known) and the collector's id, name, version and pipeline. |
+| `sequence` | `stream_id`, `index` and `previous_digest` (the previous segment's `content.digest`, or null for the first). **This chain is how a removed segment is detected**, independently of the ledger. |
+| `counts`, `semconv`, `capture`, `completeness` | Span, record or point counts and the drops the collector reported; which semantic conventions and versions the data follows (for example `gen_ai` 0.1.0, development); content-capture mode and sampling policy; what the collector knows about gaps (`complete`, `partial` or `unknown`, with the basis). `unknown` is the honest default. |
+| `trace_index` | Optional digest of a separate object listing the trace ids in the segment, so results can be linked to traces without reading the data. |
+
+Why segments and not spans: a ledger entry per span would put the log, not the application, on the critical path, and would make the ledger a trace backend. AEF assumes a trace backend exists. It seals what the backend ingests. Consequence: verifying one span means obtaining its whole segment. A smaller-grained scheme (a Merkle tree inside each segment) is left open (OQ-6).
+
+Segment bytes may contain duplicates (OTLP acknowledges delivery only between one client and one server, and allows duplicates after reconnects), out-of-order data and partial traces. Consumers deduplicate by `(trace_id, span_id)`. OTLP traces are routinely incomplete for ordinary reasons such as sampling, so a missing parent proves incompleteness and its absence proves nothing.
+
+`summary`: `signal`, `stream_id`, `index`, and a count (`spans`, `log_records` or `data_points`).
+
+### 6.3 `artifact` (`aef.artifact@1`): an opaque file kept as it was
+
+Adapters MUST keep the original: a native log (an Inspect `.eval` file, a garak `report.jsonl`, a Braintrust export, an EEE JSON file) is stored byte for byte as an artifact entry, with `native_format{name, version}`. The normalized `result` entries derived from it link back with `derived_from`. If a mapping later turns out wrong, the original is still there to convert again. The manifest holds `native_format`, `content{digest,size,media_type}` and an optional description. `summary`: `native_format`.
+
+### 6.4 `annotation` (`aef.annotation@1`): later statements about earlier evidence
+
+Entries are never edited. A human review, a **waiver** (which MUST have an expiry), a remediation record, a **supersession** (a corrected result), a dispute, a retraction or an **erasure** is a new entry whose `targets` point back by entry `id` or content digest, naming the actor. The annotation payload is small and inline. `summary`: `kind`, `targets` (count).
+
+## 7. The ledger
+
+### 7.1 Structure
+
+The ledger is an append-only Merkle tree with the hashing of RFC 9162 section 2.1 (SHA-256): leaf hash `SHA-256(0x00 || leaf_input)`, node hash `SHA-256(0x01 || left || right)`, and the usual split at the largest power of two below the tree size. The leaf at index *i* is entry *i*; the index is the entry's position and is not stored in the entry. RFC 9162 is Experimental, but its tree is the construction of RFC 6962 (my recollection, not re-checked) and is the basis of the `RFC9162_SHA256` receipts of RFC 9942 (COSE Receipts), so the mathematics is stable; AEF uses the tree and its proofs and not CT's wire protocol.
+
+(The Konsenso prototype uses a simpler linear hash chain. A tree adds inclusion proofs of logarithmic size and consistency proofs, which let a third party check one entry or an append-only claim without replaying the whole ledger.)
+
+### 7.2 Admission
+
+On receiving a submission a recorder MUST: validate it against the schemas; reject an `id` it already holds (and return the existing entry, so retries are safe); verify `producer_signature` if present and reject an invalid one; set `recorded`; persist the entry durably; and only then acknowledge. The acknowledgement returns the entry index and a promise of inclusion in a checkpoint within the ledger's declared `max_merge_delay`. Strawman default: 60 seconds for a managed recorder, to be tuned by measurement.
+
+### 7.3 Checkpoints
+
+A checkpoint is a signed statement of `(origin, tree size, root hash)` in the C2SP **tlog-checkpoint** signed-note format (three body lines: origin, decimal size, base64 root), signed with the recorder's key. A recorder MUST NOT sign two different roots for the same size, and MUST NOT sign a checkpoint inconsistent with one it signed before. Ledger `origin` strings take the form `aef.<recorder-domain>/<ledger-id>`. (The C2SP pages carry no version or date; pin a commit when the spec is finalized. Alternative: COSE receipts, OQ-3.)
+
+### 7.4 Witnesses
+
+A witness holds a view of the ledger and cosigns a checkpoint only if it is consistent with the last one the witness saw (C2SP **tlog-witness**: the log submits the old size, a consistency proof and the new checkpoint; the witness answers with a cosignature). A recorder that tried to show two different histories would need witnesses to cosign both, which an honest witness will not do. Level L3 requires at least one cosignature from an operator distinct from recorder and subject; verifiers declare their own witness policy (which witnesses, how many). Existing witness software (the Sigstore documentation names OmniWitness) SHOULD be reused, not rebuilt.
+
+### 7.5 Time
+
+Producer times (`occurred`) are claims. Recorder times (`recorded.at`) are the recorder's word. The only times a third party can trust come from outside the recorder: a witness cosignature timestamp, or an **RFC 3161** timestamp token over the checkpoint root, from a timestamp authority the verifier trusts (Sigstore runs one). L3 requires one.
+
+### 7.6 Several ledgers
+
+A deployment MAY run several ledgers (per tenant, per agent, per stage) so that a fault in one does not invalidate another. Their checkpoints MAY be anchored in a parent ledger as `artifact` entries. Whether the standard should prescribe one structure is OQ-8.
+
+### 7.7 Optional SCITT binding
+
+A recorder MAY also register a COSE_Sign1 statement over an entry's digest with an IETF SCITT transparency service and store the receipt (RFC 9942, tree algorithm `RFC9162_SHA256`) as a link. This gives evidence a path into the SCITT ecosystem without making AEF depend on it. The architecture (RFC 9943) and COSE Receipts (RFC 9942) were published as Proposed Standards in June 2026; the registration API (SCRAPI) was still in the RFC Editor queue when read. Status of implementations: not checked.
+
+## 8. Content store, redaction and erasure
+
+The ledger holds **digests and small index fields, not content**. Content (payload bytes, segment bytes, transcripts, artifacts) lives in a **content-addressed store** with four operations: `put(bytes) → digest`, `get(digest)`, `has(digest)` and `delete(digest)`. How it is implemented (a directory, S3, a database) is not specified.
+
+- **Redaction** happens before anything is digested or stored, under a named, versioned policy recorded in `redaction`. The digest therefore proves what the recorder saw, which is the redacted form, not the original. Matching one sensitive value across entries without keeping it (a keyed digest computed before redaction) is open (OQ-7).
+- **Erasure** deletes the bytes and appends an `annotation` of kind `erasure` that targets the digest, with a legal basis stated without personal data. The ledger stays valid. A verifier that cannot fetch content reports `erased` if an erasure annotation exists and `unavailable` if not. `unavailable` without an erasure record is a finding.
+- **Personal data and secrets** MUST NOT be placed in an entry, in `summary`, or in an inline payload. Recorders SHOULD scan for credentials at ingest and reject or redact.
+- **Low-entropy content** (a short, guessable answer) can be recovered from its digest by guessing. Where that matters, producers SHOULD NOT put such content's digest in a ledger a third party can read, or should salt it inside the payload.
+- OpenTelemetry's GenAI content capture is opt-in and off by default (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`). The manifest records the mode in effect. AEF does not turn capture on.
+
+## 9. Verification
+
+A verifier takes a ledger or a bundle plus **trust inputs it chooses**: recorder keys, producer keys, witness keys and policy, timestamp authority roots. It never takes keys from the evidence itself.
+
+| Step | Checks | Needs |
+|---|---|---|
+| V1 | Entry is valid against the schema and its fields are canonical (I-JSON, RFC 3339 UTC). | Entry |
+| V2 | **Inclusion**: the leaf hash and audit path reproduce a root that appears in a checkpoint signed by a trusted recorder key. | Entry, proof, checkpoint |
+| V3 | **Append-only**: between two checkpoints a consistency proof reproduces both roots. | Two checkpoints, proof |
+| V4 | **Content**: bytes hash to `payload.digest`. State is `present`, `erased` (erasure annotation exists), `unavailable` or `mismatch`. | Content |
+| V5 | **Producer signature** verifies against a trusted producer key, over the submission. | Entry, producer keys |
+| V6 | **Witnesses**: cosignatures on the checkpoint satisfy the verifier's policy. | Checkpoint, witness keys |
+| V7 | **Time**: an RFC 3161 token covers the checkpoint root and chains to a trusted authority. | Token, roots |
+| V8 | **Stream continuity**: for each telemetry stream, indices are consecutive and each `previous_digest` matches. Gaps are listed. | Segment entries |
+| V9 | **Summary**: each `summary` agrees with its payload where the payload is readable. | Payload |
+| V10 | **Independence**: subject, producer and recorder operator names compared (3.2); self-attested entries labelled. | Entries |
+
+The verifier outputs a **report** (JSON, schema to be defined) with five parts: `verified` (what was checked and passed), `failures`, `not_checked` (what could not be checked, with the reason), `assumptions` (every trust input used) and `limits` (fixed text: AEF does not show the agent is secure or the evidence complete; operator names are assertions unless keys are bound; only these cases were run). **A verification never reports success by omission.** The report states the highest level (3.3) it established.
+
+Tamper cases the conformance suite will include (the small vectors in `test-vectors/` cover the first three): edit an entry; delete the last entry; reorder entries; truncate the tail while serving an old checkpoint; split view (two valid checkpoints of the same size with different roots); delete a middle telemetry segment; swap content bytes; forge a producer signature; present a waiver with no expiry.
+
+## 10. Bundles
+
+A **bundle** is a read-only package for handing a subset of evidence to someone who was not there (an auditor, a customer). A manifest `bundle.json` (media type `application/vnd.aef.bundle+json`) lists: the ledger `origin`; one or more signed checkpoints; the entries, each with its inclusion proof (index, tree size, audit path); the digests of included content with their paths in the package; optional consistency proofs between the checkpoints; optional witness cosignatures and timestamp tokens. Content lives in `content/<hex digest>` files. Packaging (zip or tar) is not normative. A bundle can be verified offline with section 9, and may omit content (the digest remains and the verifier reports `unavailable`).
+
+## 11. Protocol outline (non-normative in 0.1)
+
+A recorder service SHOULD expose, over HTTPS, with errors as RFC 9457 problem details:
+
+- `POST /v1/entries`: submit; `201` with index, or `202` if admission is asynchronous. Idempotent on `id`.
+- `GET /v1/entries/{index}` and `GET /v1/entries?id=…`: fetch an entry.
+- `GET /v1/checkpoint`: the latest signed checkpoint (and cosignatures).
+- `GET /v1/proofs/inclusion?index=&size=` and `GET /v1/proofs/consistency?first=&second=`.
+- `PUT|GET|HEAD /v1/content/{digest}`: the content store. A `PUT` whose bytes do not hash to the digest is rejected.
+- `GET /v1/entries?type=&subject=&from=&to=…`: listing and filtering. Query parameters are not standardized in 0.1.
+
+This is shaped after the IETF SCRAPI draft (`POST /entries`, `GET /entries/{id}`, `GET /.well-known/scitt-keys`) so the two can converge. A tiled, static layout (C2SP **tlog-tiles**: immutable 256-hash tiles served by any static host) is an option for ledgers that need cheap public reads.
+
+## 12. Security considerations
+
+- **Recorder compromise.** A thief of the recorder key can sign false checkpoints. Witnesses and external timestamps limit what can be forged after the fact; they cannot prevent false entries written while the key was stolen. Key rotation and revocation are not specified (OQ-5).
+- **Equivocation.** Without witnesses a recorder can show different histories to different verifiers. L3 requires witnesses for this reason.
+- **Garbage in.** The ledger preserves what it was given. A producer can submit false results. Producer signatures name the producer; they do not make it truthful. Independent re-execution (running a case again against a build pinned by `build_digest`) is the only check on truth.
+- **Hostile content.** Test payloads contain attack prompts, and agents' outputs may contain injected instructions. Tools that render or summarize evidence MUST treat it as untrusted data, never as instructions.
+- **Telemetry honesty.** Collectors can drop data and sampling hides data. `completeness.claim` records what the collector knew. A verifier cannot make an incomplete stream complete.
+- **Denial of service and cost.** Recorders SHOULD bound entry size (strawman: 64 KiB), inline payload size, request rate per producer, and segment size.
+- **Canonicalization attacks.** Duplicate keys, huge integers and Unicode oddities are rejected by I-JSON validation before hashing.
+- **Replay.** `id` uniqueness stops re-submission; `occurred` far from `recorded.at` SHOULD be flagged.
+
+## 13. Privacy considerations
+
+Evidence about agents routinely contains users' words and business data. The design separates what must be permanent (digests, verdicts, small index fields) from what may need to be forgotten (content). Erasure under data-protection law is by deleting content and recording that (section 8); the ledger holds nothing that identifies a person. Producers are responsible for not putting personal data in `summary`, `subject.environment`, `extensions` or an inline payload. Recorders SHOULD offer per-stage retention for content and MUST record their redaction policies.
+
+## 14. Versioning and governance (proposed)
+
+- `aef` carries `MAJOR.MINOR`. 0.x makes no compatibility promise. From 1.0, a breaking change requires a new major version.
+- Released schemas are immutable and archived per version; validators dispatch on the `aef` value. (Every Eval Ever's open 0.4.0 pull request moves the same way: immutable legacy schemas archived per version, validation dispatched on the version.)
+- Changes go through numbered proposals (**AEP-n**: motivation, specification, compatibility, reference-implementation impact), reviewed in the open, with a public comment period before a release. This mirrors the process the AAIF Observability & Traceability working group describes for its own specifications (two-week review, 30-day comment); confirm before adopting.
+- A specification needs at least one reference implementation and a conformance suite before 1.0, and a second independent implementation before 1.0 is declared.
+- Intended home: a neutral foundation project with an open technical charter. See `docs/path-to-neutral-home.md`.
+
+## 15. Open questions
+
+| # | Question | Notes |
+|---|---|---|
+| OQ-1 | Name and namespace. | "AEF" is a placeholder; no search done. |
+| OQ-2 | Relationship to Every Eval Ever: wrap, extend, or upstream. | EEE's top level is closed and its extension slot holds strings only; v0.4.0 (an open pull request when read) moves transcripts to ATIF traces. Proposal here: wrap unmodified EEE records as artifacts, borrow its vocabulary in `aef.result`, convert both ways, and upstream the small gaps. See annex. |
+| OQ-3 | Checkpoint and receipt format: C2SP signed notes, or COSE receipts (SCITT). | C2SP is JSON-friendly with a witness ecosystem but unversioned. COSE receipts are IETF Proposed Standards. Both could be supported. |
+| OQ-4 | Canonical form: JCS, or deterministic CBOR. | JCS keeps entries human-readable. CBOR fits COSE and binary content. |
+| OQ-5 | Identity and key binding: how does a verifier learn which keys belong to which organization? | Candidates: X.509, Sigstore identity, DIDs, a key registry kept in the ledger itself. Likely a separate companion spec. |
+| OQ-6 | Telemetry granularity and selective disclosure. | Per-segment sealing means proving one span needs the segment. An intra-segment Merkle tree would allow single-span proofs. |
+| OQ-7 | Cross-entry matching of redacted values (keyed pre-redaction digests). | From the Konsenso stage-and-origin design note. |
+| OQ-8 | One ledger per tenant, per agent, or per agent and stage; cross-ledger anchoring. | |
+| OQ-9 | Where does evaluation methodology live? | AAIF's Observability charter treats it as out of scope. AEF records evaluator identity and configuration but defines no method. |
+| OQ-10 | Aggregate results (benchmark summaries such as EEE aggregate records): a `result` kind, or only an artifact? | Currently artifact plus normalized per-sample results. |
+| OQ-11 | Should AEF propose additions to OTel's `gen_ai.evaluation.result` event? | It carries name, score value, label, explanation and response id, but no evaluator identity, annotator kind or metadata; OpenInference has those. |
+| OQ-12 | Legal: immutability versus erasure across jurisdictions; patent policy for the specification. | AAIF's spec licence is unconfirmed; FINOS standards use the Community Specification License. |
+| OQ-13 | Conformance suite and second implementation. | Needed before 1.0. |
+| OQ-14 | OSCAL export validity. | See annex: hash fields in back-matter, the Assessment Plan requirement. |
+
+## 16. References
+
+Informative. Status as read on 17 December 2026 unless noted. Items marked * were read only in part or second-hand.
+
+- RFC 9162, Certificate Transparency Version 2.0 (Experimental, 2021); RFC 6962.
+- RFC 9942, COSE Receipts; RFC 9943, An Architecture for Trustworthy and Transparent Digital Supply Chains (SCITT). Proposed Standards, June 2026.*
+- IETF draft-ietf-scitt-scrapi (approved, in the RFC Editor queue when read).*
+- C2SP tlog-checkpoint, tlog-witness, tlog-tiles (unversioned, undated pages).*
+- RFC 8785 (JCS, Informational); RFC 7493 (I-JSON); RFC 3339; RFC 3161; RFC 9457.
+- DSSE protocol 1.0.2; in-toto Attestation Framework, Statement v1.
+- OpenTelemetry Semantic Conventions for GenAI, v0.1.0 in the standalone repository, all areas "Development"; OTLP 1.12.0; OpenInference specification.*
+- Every Eval Ever schema 0.3.0 (main) and pull request 374 (0.4.0, open).*
+- NIST OSCAL v1.2.3, Assessment Results model.*
+- Konsenso prototype: evidence ledger, attestation statement, stage-and-origin design note (internal).
