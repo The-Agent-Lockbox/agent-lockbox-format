@@ -8,9 +8,9 @@ The project is **Agent Lockbox™**, and this repository holds the Agent Lockbox
 
 ## The problem
 
-If a red teaming or evals effort results in an agent disclosing confidential information, developers (and auditors) need a verifiable reference point of the infringing action, correlating it to recorded observability traces. An auditor can ask for the failed test and the trace showing what the agent did. The test result may be in an evaluation tool and the trace in a separate OpenTelemetry system. The developer usually controls both. How can the auditor tell whether the two records belong to the same run or whether either has changed?
+Red teaming and evals of AI agents can result in agents disclosing confidential information, security breaches, or other failures. In those cases, developers (and auditors) need a verifiable reference point of the infringing action, correlated to recorded observability traces. An auditor can ask for the failed test and the trace showing what the agent did. The test result may be in an evaluation tool and the trace in a separate OpenTelemetry system. The developer usually controls both, and the auditor needs to know whether the two records belong to the same run or if either has changed.
 
-Teams face the same problem when they compare pre-release evaluations, behavioural tests and human reviews with production traces, logs and metrics.
+Teams face the same problem when they compare pre-release evaluations, behavioural tests, and human reviews with production traces, logs and metrics.
 
 ## What ALF defines
 
