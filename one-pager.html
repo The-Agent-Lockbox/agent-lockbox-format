@@ -4,13 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Lockbox Format</title>
-<meta name="claude:search" content="A one-page summary of a proposed open standard for storing test results and telemetry from AI agents in a tamper-evident ledger that an outsider can verify. Shows a flow diagram, conformance levels, the standards it builds on, and the proposed path to a neutral foundation. Technical specification brief, strawman draft.">
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Agent Lockbox Format (ALF) is a proposed open standard for linking AI agent test results to telemetry and verifying the records offline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: a single reading column. Facts first (problem, diagram, levels), then context (what it builds on, where it could live), then honest limits. */
 :root{
   --bg:#f4f6f8; --surface:#ffffff; --fg:#17212b; --muted:#566473; --line:#d9e0e6;
   --accent:#0f7480; --accent-soft:#dcf0f1; --accent-fg:#ffffff;
@@ -81,15 +79,15 @@ code{font-family:var(--mono);font-size:.88em}
   <div class="meta">
     <span class="chip">Strawman 0.1</span>
     <span class="chip">17 December 2026</span>
-    <span class="chip warn">Draft for discussion · not endorsed by any foundation</span>
+    <span class="chip warn">Draft for discussion</span>
   </div>
   <h1>Agent Lockbox Format</h1>
-  <p class="lede">A proposed open standard for storing what agents were tested against and what they did, so that a person who was not there can check that the record is complete and unaltered.</p>
+  <p class="lede">Agent Lockbox Format (ALF) is a proposed open standard for storing and preserving AI agent test results, including evals, red-teaming, and traces of each run, for pre-production and production purposes. An auditor can verify those records offline.</p>
 </header>
 
 <section>
   <h2>The problem</h2>
-  <p>Agents are tested before release (evals, red-teaming, behavioural tests, human review) and watched after it (OpenTelemetry traces, logs, metrics). The results sit in many tools and formats, mostly controlled by the party being assessed. When an auditor, a customer or a regulator asks what was tested, what was seen, and whether anyone has changed it, there is nothing portable to hand over and nothing the recipient can verify without trusting the developer.</p>
+  <p>If a red teaming or evals effort results in an agent disclosing confidential information, developers (and auditors) need a verifiable reference point of the infringing action, correlating it to recorded observability traces. An auditor can ask for the failed test and the trace showing what the agent did. The test result may be in an evaluation tool and the trace in a separate OpenTelemetry system. The developer usually controls both. How can the auditor tell whether the two records belong to the same run or whether either has changed?</p><p>Teams face the same problem when they compare pre-release evaluations, behavioural tests and human reviews with production traces, logs and metrics.</p>
 </section>
 
 <section>
@@ -150,58 +148,58 @@ code{font-family:var(--mono);font-size:.88em}
         <text x="815" y="280" text-anchor="middle">regulator · tools</text>
       </svg>
     </div>
-    <figcaption>Results and telemetry stay separate in shape (one entry per result, one per sealed segment) and meet in links between entries. The ledger holds digests and small index fields. Content sits in a store that can erase it without breaking the ledger.</figcaption>
+    <figcaption>Each test result and each sealed telemetry segment gets its own entry. Links connect a result to the relevant segments. The ledger stores digests and index fields, so deleting the underlying content leaves the ledger intact.</figcaption>
   </figure>
 </section>
 
 <div class="row">
   <section class="panel">
-    <h3>Two kinds of evidence</h3>
+    <h3>Evidence and supporting records</h3>
     <ul>
-      <li><strong>Results.</strong> One case, one trial, one verdict, from the subject's side: a successful attack is a <code>fail</code>. Records the case digest, evaluator identity, and what the agent reported about itself.</li>
-      <li><strong>Telemetry segments.</strong> OTLP bytes sealed exactly as the collector wrote them, in a per-stream chain, so a removed stretch is detectable. One entry per segment, not per span.</li>
-      <li><strong>Artifacts and annotations.</strong> Native logs kept byte for byte. Reviews, waivers (with expiry), corrections and erasures added later, never edits.</li>
+      <li><strong>Results.</strong> Each trial of a test case gets a verdict from the agent’s perspective. A successful attack counts as a <code>fail</code>. The result includes the case digest, the evaluator’s identity and the agent’s own account of the run.</li>
+      <li><strong>Telemetry.</strong> The recorder seals the original OTLP bytes in segments and chains them by stream. A gap in the chain can reveal a missing segment. Each entry covers a segment, which may contain many spans.</li>
+      <li><strong>Artifacts and annotations.</strong> ALF preserves native logs byte for byte. Reviews, waivers with expiry dates, corrections and erasure records are separate entries.</li>
     </ul>
   </section>
   <section class="panel">
-    <h3>What every entry says</h3>
+    <h3>Entry fields</h3>
     <ul>
-      <li>The <strong>system</strong> under test, not just its model: id, version, build digest, operator.</li>
-      <li>Its <strong>stage</strong> (development, test, staging, production, unknown) and <strong>origin</strong> (harness, CI, manual, replay, live), never inferred silently.</li>
-      <li>Who <strong>produced</strong> it and who <strong>recorded</strong> it, so independence can be checked.</li>
-      <li>What it <strong>links</strong> to: the traces a result was observed in, the result a waiver covers.</li>
+      <li><strong>System.</strong> The ID, version, build digest and operator identify the full system under test, including the model.</li>
+      <li><strong>Stage and origin.</strong> Entries must make any inference explicit. Stage can be development, test, staging, production or unknown. Origin can be harness, CI, manual, replay or live.</li>
+      <li><strong>Producer and recorder.</strong> Separate fields identify who produced the evidence and who recorded it.</li>
+      <li><strong>Links.</strong> A result can point to the traces from its run. A waiver can point to the result it covers.</li>
     </ul>
   </section>
 </div>
 
 <section>
-  <h2>Four levels, so "independent" is testable</h2>
+  <h2>Verification levels</h2>
   <div class="tw">
     <table>
-      <thead><tr><th>Level</th><th>Adds</th><th>A verifier can then say</th></tr></thead>
+      <thead><tr><th>Level</th><th>Requirement</th><th>What the verifier checks</th></tr></thead>
       <tbody>
-        <tr><td class="lv">L0 Interchange</td><td>Valid shape only</td><td>The data is well-formed. Nothing about integrity.</td></tr>
-        <tr><td class="lv">L1 Sealed</td><td>Merkle ledger, signed checkpoints</td><td>Nothing was altered, dropped or reordered since the checkpoint.</td></tr>
-        <tr><td class="lv">L2 Attributed</td><td>Producers sign their entries</td><td>Which key produced each entry.</td></tr>
-        <tr><td class="lv">L3 Independent</td><td>Recorder is not the subject's operator; witness cosignature; trusted timestamp</td><td>The history is the one witnesses saw, and the recorder is a different organization from the agent's owner.</td></tr>
+        <tr><td class="lv">L0 Interchange</td><td>Schema validation</td><td>The data conforms to the schema. Integrity is unchecked.</td></tr>
+        <tr><td class="lv">L1 Sealed</td><td>Merkle ledger with signed checkpoints</td><td>The supplied records match the signed checkpoint for the history under review.</td></tr>
+        <tr><td class="lv">L2 Attributed</td><td>Producers sign their entries</td><td>Which key signed each entry.</td></tr>
+        <tr><td class="lv">L3 Independent</td><td>A recorder separate from the agent’s operator, a witness cosignature and a trusted timestamp</td><td>The witness cosigned the checkpoint and the timestamp is valid. Checking the recorder’s independence also requires knowing who controls the keys.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Every verification report says what it checked, what it could not check, and which keys it trusted. It never reports success by omission, and it does not say an agent is secure or the evidence complete.</p>
+  <p>The report identifies the keys the verifier trusted and lists the checks it ran or could not perform. A skipped check cannot count as a pass. Even a passing report leaves open whether the evidence is complete or the agent is secure.</p>
 </section>
 
 <section>
-  <h2>Built on existing work</h2>
+  <h2>Related standards and formats</h2>
   <div class="tw">
     <table>
       <thead><tr><th>Standard</th><th>Role in ALF</th></tr></thead>
       <tbody>
-        <tr><td><strong>Every Eval Ever</strong></td><td>Vocabulary for results. Its files are kept as artifacts and converted both ways. Small gaps go upstream.</td></tr>
-        <tr><td><strong>OpenTelemetry GenAI, OTLP, OpenInference</strong></td><td>Telemetry is carried untouched. Stage comes from <code>deployment.environment.name</code>.</td></tr>
-        <tr><td><strong>RFC 9162, C2SP transparency logs</strong></td><td>The Merkle tree, signed checkpoints, witness cosigning.</td></tr>
-        <tr><td><strong>DSSE, in-toto</strong></td><td>Producer signatures; attestations that summarize a set of entries.</td></tr>
-        <tr><td><strong>IETF SCITT (RFC 9942, 9943)</strong></td><td>Optional receipts binding, so entries can enter that ecosystem.</td></tr>
-        <tr><td><strong>NIST OSCAL</strong></td><td>An export profile for control-framework users. Not the storage format: it is control-centric and ties results to an assessment plan.</td></tr>
+        <tr><td><strong>Every Eval Ever</strong></td><td>The proposal adopts its result vocabulary, preserves the original files as artifacts and supports conversion in both directions. We plan to propose minor changes upstream.</td></tr>
+        <tr><td><strong>OpenTelemetry GenAI, OTLP, OpenInference</strong></td><td>ALF preserves the telemetry bytes and reads the deployment stage from <code>deployment.environment.name</code>.</td></tr>
+        <tr><td><strong>RFC 9162, C2SP transparency logs</strong></td><td>Merkle tree construction, signed checkpoints and witness cosignatures.</td></tr>
+        <tr><td><strong>DSSE, in-toto</strong></td><td>Producer signatures and attestations summarising groups of entries.</td></tr>
+        <tr><td><strong>IETF SCITT (RFC 9942, 9943)</strong></td><td>An optional binding associates SCITT receipts with ALF entries.</td></tr>
+        <tr><td><strong>NIST OSCAL</strong></td><td>The proposed export maps ALF records to OSCAL for control assessments. OSCAL organises results around controls and an assessment plan, so ALF uses its own storage format.</td></tr>
       </tbody>
     </table>
   </div>
@@ -209,42 +207,42 @@ code{font-family:var(--mono);font-size:.88em}
 
 <div class="row">
   <section class="panel">
-    <h3>Why a new format</h3>
+    <h3>Why propose ALF?</h3>
     <ul>
-      <li>Every Eval Ever reports benchmark results. It has no integrity beyond a checksum and no notion of stage, origin or an agent under test.</li>
-      <li>OpenTelemetry's GenAI conventions define fields. Every area is still "Development", and no signing or tamper evidence was found.</li>
-      <li>Nothing links a test result to the traces it produced, or makes either verifiable by an outsider.</li>
+      <li>Every Eval Ever reports benchmark results and provides a checksum. We also need to identify the agent under test, the deployment stage and the origin of each result.</li>
+      <li>The OpenTelemetry GenAI conventions we reviewed were marked “Development”. We found field definitions but no mechanism there for signing records or detecting changes.</li>
+      <li>ALF would let an auditor check a result alongside the traces from the same run, without access to the developer’s tools.</li>
     </ul>
   </section>
   <section class="panel">
-    <h3>Where it could live</h3>
+    <h3>Possible project hosts</h3>
     <ul>
-      <li><strong>Agentic AI Foundation (Linux Foundation)</strong>, as a Sandbox project with the specification, a conformance suite and a reference implementation.</li>
-      <li>Its Attestation &amp; Evidence group (approved December 2026) produces guidance, not specifications. Its Observability &amp; Traceability group puts evaluation methodology out of scope. Results and evidence storage have no home yet.</li>
-      <li><strong>FINOS</strong> as a later financial-services profile, if a member sponsors it.</li>
+      <li>We could propose the specification, conformance suite and reference implementation as a Sandbox project at the <strong>Agentic AI Foundation</strong> (Linux Foundation).</li>
+      <li>The foundation’s Attestation &amp; Evidence group, approved in December 2026, writes guidance. Its Observability &amp; Traceability group excludes evaluation methodology. Neither group currently maintains a specification for storing test results and related evidence.</li>
+      <li>A member could later sponsor a financial services profile at <strong>FINOS</strong>.</li>
     </ul>
   </section>
 </div>
 
 <section>
   <h2>Reference implementation (proposed)</h2>
-  <p>Small, complete, open: a core library, file and PostgreSQL stores, a CLI, a recorder service, importers (Inspect, Every Eval Ever, garak, Braintrust), an OTLP sealer, bundle and export tools, and a language-neutral conformance suite so a second implementation can prove itself. Witnessing and timestamping reuse existing open source. Five milestones; the first two make the project ready to propose.</p>
+  <p>We plan to build a core library with file and PostgreSQL storage, a command-line tool and a recorder service. The recorder would use existing open source software for witnessing and timestamping.</p><p>The plan includes importers for Inspect, Every Eval Ever, garak and Braintrust, an OTLP sealer and tools for creating bundles and exporting records. Other implementers could use the same conformance suite in any language.</p><p>We expect to be ready to submit a project proposal after the first two of five milestones.</p>
 </section>
 
 <section class="limits">
-  <h2>Where this stands</h2>
+  <h2>Draft status and open questions</h2>
   <ul>
-    <li>Exists today: this specification, five JSON Schemas, worked examples, and test vectors with a self-test of the Merkle proofs.</li>
-    <li>Does not exist: any implementation. The vectors have not been checked against an independent Merkle library, and nothing covers signatures yet.</li>
-    <li>Unsolved: how a verifier learns which keys belong to which organization. Until it is, "independent" rests on operator names that are assertions.</li>
-    <li>Mappings to other formats come from documentation read on 17 December 2026 and are untested. The OSCAL export, and the promptfoo, PyRIT and Braintrust mappings, are the least certain.</li>
-    <li>The name Agent Lockbox has a trademark application pending. The acronym ALF and the identifiers derived from it have not been searched, and no foundation has been approached.</li>
+    <li>We have written the specification and five JSON Schemas, prepared worked examples and supplied test vectors with a self-test for Merkle proofs.</li>
+    <li>We have no implementation yet. We still need to check the vectors against an independent Merkle library and add tests for signatures.</li>
+    <li>How can a verifier confirm which organisation controls each key? For now, the verifier has to take the stated operator names on trust.</li>
+    <li>We based the mappings on documentation we read on 17 December 2026. All remain untested. We have the least confidence in the OSCAL export and the promptfoo, PyRIT and Braintrust mappings.</li>
+    <li>The Agent Lockbox trademark application is pending. We have yet to run a trademark search for ALF or its derived identifiers. We have not approached any foundation.</li>
   </ul>
 </section>
 
 <footer>
-  <p><strong>What we want first:</strong> objections. Things that cannot be built, things another standard already does, things an auditor or regulator would not accept.</p>
-  <p>Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending). Initiated by Konsenso. Repository contents: specification and mapping annex, JSON Schemas, examples and vectors, reference-implementation plan, and a note on the path to a neutral foundation.</p>
+  <p><strong>What would stop you from using ALF?</strong> If a requirement looks impossible to implement, please point us to it. We’d also like to hear where an existing standard already covers the work or why an auditor or regulator might reject the evidence.</p>
+  <p>Konsenso initiated the project. The repository includes the specification and mapping annex, JSON Schemas, examples, test vectors, an implementation plan and a note on moving the project to a neutral foundation.</p><p>Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending).</p>
 </footer>
 
 </main>
