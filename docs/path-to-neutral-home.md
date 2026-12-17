@@ -16,7 +16,7 @@ What the AAIF pages show (as of the read):
 
 - **A neutral Linux Foundation home** with a Governing Board, a Technical Committee and 250+ member organizations per its submission page (AWS, Anthropic, Google, Microsoft and OpenAI named there). Hosted projects include MCP, A2A, AGENTS.md, goose, Agent Skills, agentgateway, Open Responses and others. Open Responses is described as an open specification, so specification-led projects are not unknown there.
 - **An Attestation & Evidence working group**, approved by the Technical Committee in December 2026, charter still in draft. Its mission is making attestations about agents and the records agents leave openly verifiable by auditors and deployers. **Constraint:** it says it produces guidance, not specifications, and recommendations to a hosted project go through that project's own process. That is the opening for a hosted project. It meets weekly and has a public mailing list.
-- **An Observability & Traceability working group** (charter approved May 2026) focused on an agent behaviour trace model, coordinating with the OpenTelemetry GenAI group, and stating it is "not a new standards body". It declares **evaluation methodology, benchmarks and scoring out of scope** and expects only metadata hooks. **Implication:** test and evaluation *results* have no obvious home in AAIF today. That gap is the pitch, and AEF's choice to record results and define no methodology matches the line this group has drawn.
+- **An Observability & Traceability working group** (charter approved May 2026) focused on an agent behaviour trace model, coordinating with the OpenTelemetry GenAI group, and stating it is "not a new standards body". It declares **evaluation methodology, benchmarks and scoring out of scope** and expects only metadata hooks. **Implication:** test and evaluation *results* have no obvious home in AAIF today. That gap is the pitch, and ALF's choice to record results and define no methodology matches the line this group has drawn.
 - **No evaluation working group exists**; the Observability charter lists "evaluation conventions" as a possible future focus group.
 
 ### AAIF project proposal process (from `aaif/project-proposals` and the Technical Committee's process document, v0.3 effective 28 August 2026)
@@ -30,7 +30,7 @@ What the AAIF pages show (as of the read):
 
 **Sandbox criteria** (lifecycle policy, updated October 2026): OSI-approved permissive licence (or an open specification, per the proposal process); a working implementation; at least one actively committing maintainer; a one to two page thesis on users and what would justify Growth; the standard asset and charter requirements; TC absolute majority plus Board approval. Sandbox gets standard infrastructure only, has a six-month checkpoint, and must apply for Growth within twelve months or face an Emeritus discussion. **Growth** needs a TC sponsor, a growth plan, documented production use at two or more unaffiliated organizations, and committers from two or more organizations over six months.
 
-**Licences stated by the Observability group's charter:** code Apache-2.0 or MIT; documentation and specifications CC-BY-4.0. That is consistent with this strawman's proposal.
+**Licences stated by the Observability group's charter:** code Apache-2.0 or MIT; documentation and specifications CC-BY-4.0. This repository is currently GPL-3.0; relicensing to the host's terms is expected when the project moves.
 
 **Not found:** AAIF's position on the licence for a specification-only project; its DCO or CLA policy; membership fees and the rights of each tier; board and TC member names (pages rendered empty); typical lead times beyond the timers above; the full text of the proposal form. These need a conversation with AAIF staff (`support@aaif.io` is listed as the contact; there is also an AAIF Discord).
 
@@ -42,7 +42,7 @@ What the AAIF pages show (as of the read):
 - **IP:** software under Apache-2.0 with a NOTICE file; DCO by default. **Standards projects use the Community Specification License 1.0** (a Joint Development Foundation text; the LF's own CSL page returned 404) and every participant signs the Community Specification Contributor License Agreement. Contributors can file a patent exclusion notice within 45 days of a contribution. Software inside a standards project must be Apache-2.0 unless the Board agrees otherwise. FINOS maintains a standards-project blueprint repository derived from the Community Specification template.
 - **Labs requirements:** a clear financial-services use case, an automated build and release pipeline, and OpenSSF Open Source Project Security Baseline level 1.
 - **AI work already there:** an AI Governance Framework, a "governance as code" pipeline that ends in "observe and prove", Open EAGO (a specification for multi-agent governance and orchestration), a Common Controls for AI Services effort, and a new AI evaluation section (3 November 2026). Agent security and evaluation working groups: **not confirmed**.
-- **Fit:** strongest for a financial-services profile of AEF (evidence for regulated deployments). Weaker as the home of the generic standard, because of the financial-services framing and the membership requirement.
+- **Fit:** strongest for a financial-services profile of ALF (evidence for regulated deployments). Weaker as the home of the generic standard, because of the financial-services framing and the membership requirement.
 
 ## Other venues
 
@@ -51,7 +51,7 @@ What the AAIF pages show (as of the read):
 | OpenTelemetry (CNCF) | Right for telemetry conventions only | GenAI semantic conventions now live in their own repository (v0.1.0, all areas Development) and a GenAI SIG meets weekly in public. A proposal process page was **not found**. The AAIF Observability charter names this group as the upstream route. |
 | LF Decentralized Trust | Weak | Focus on ledgers, identity, interoperability, cryptography. Would only matter for identity and credential questions (OQ-5). |
 | OpenSSF | Reviewer and ally, not a host | AI/ML Security working group and the Baseline; process for hosting a project **not found**. |
-| IETF | Possible later, for the receipts binding | SCITT (RFC 9942, RFC 9943) already covers transparent statements. An AEF profile could be written as a SCITT use case. |
+| IETF | Possible later, for the receipts binding | SCITT (RFC 9942, RFC 9943) already covers transparent statements. An ALF profile could be written as a SCITT use case. |
 
 ## Steps, in order
 

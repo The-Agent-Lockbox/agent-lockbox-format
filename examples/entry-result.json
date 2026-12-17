@@ -1,5 +1,5 @@
 {
-  "aef": "0.1",
+  "alf": "0.1",
   "type": "result",
   "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01",
   "subject": {
@@ -35,7 +35,7 @@
     "end": "2026-12-17T14:00:04Z"
   },
   "payload": {
-    "schema": "aef.result@1",
+    "schema": "alf.result@1",
     "media_type": "application/json",
     "digest": "sha256:8e73a1168b58e2e0f6a83811f1050d6981f9269256162df37563529047992c27",
     "size": 1573

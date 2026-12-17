@@ -1,5 +1,5 @@
 {
-  "aef": "0.1",
+  "alf": "0.1",
   "type": "telemetry_segment",
   "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e02",
   "subject": {
@@ -35,7 +35,7 @@
     "end": "2026-12-17T14:00:03.5Z"
   },
   "payload": {
-    "schema": "aef.telemetry-segment@1",
+    "schema": "alf.telemetry-segment@1",
     "media_type": "application/json",
     "digest": "sha256:558bbf72e73b781cc8f21e074944d4e2034953aff30e366f7285a006a504149a",
     "size": 847,

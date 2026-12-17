@@ -1,5 +1,5 @@
 {
-  "aef": "0.1",
+  "alf": "0.1",
   "type": "annotation",
   "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e03",
   "subject": {
@@ -30,7 +30,7 @@
     "start": "2026-12-17T16:30:00Z"
   },
   "payload": {
-    "schema": "aef.annotation@1",
+    "schema": "alf.annotation@1",
     "media_type": "application/json",
     "digest": "sha256:a9ac39baf5245d23162e39a05e8f9174690225120d58dbaae9c0eaf6a18a2d50",
     "size": 379,

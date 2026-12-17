@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agent Evidence Format</title>
+<title>Agent Lockbox Format</title>
 <meta name="claude:search" content="A one-page summary of a proposed open standard for storing test results and telemetry from AI agents in a tamper-evident ledger that an outsider can verify. Shows a flow diagram, conformance levels, the standards it builds on, and the proposed path to a neutral foundation. Technical specification brief, strawman draft.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,7 +83,7 @@ code{font-family:var(--mono);font-size:.88em}
     <span class="chip">17 December 2026</span>
     <span class="chip warn">Draft for discussion · not endorsed by any foundation</span>
   </div>
-  <h1>Agent Evidence Format</h1>
+  <h1>Agent Lockbox Format</h1>
   <p class="lede">A proposed open standard for storing what agents were tested against and what they did, so that a person who was not there can check that the record is complete and unaltered.</p>
 </header>
 
@@ -194,7 +194,7 @@ code{font-family:var(--mono);font-size:.88em}
   <h2>Built on existing work</h2>
   <div class="tw">
     <table>
-      <thead><tr><th>Standard</th><th>Role in AEF</th></tr></thead>
+      <thead><tr><th>Standard</th><th>Role in ALF</th></tr></thead>
       <tbody>
         <tr><td><strong>Every Eval Ever</strong></td><td>Vocabulary for results. Its files are kept as artifacts and converted both ways. Small gaps go upstream.</td></tr>
         <tr><td><strong>OpenTelemetry GenAI, OTLP, OpenInference</strong></td><td>Telemetry is carried untouched. Stage comes from <code>deployment.environment.name</code>.</td></tr>
@@ -228,7 +228,7 @@ code{font-family:var(--mono);font-size:.88em}
 
 <section>
   <h2>Reference implementation (proposed)</h2>
-  <p>Small, complete, open: a core library, file and PostgreSQL stores, a CLI, a recorder service, importers (Inspect, Every Eval Ever, garak, Braintrust), an OTLP sealer, bundle and export tools, and a language-neutral conformance suite so a second implementation can prove itself. Witnessing and timestamping reuse existing open source. Five milestones; the first two make the project ready to propose. Konsenso intends to build its commercial evidence locker on top of the open implementation, which stays complete without it.</p>
+  <p>Small, complete, open: a core library, file and PostgreSQL stores, a CLI, a recorder service, importers (Inspect, Every Eval Ever, garak, Braintrust), an OTLP sealer, bundle and export tools, and a language-neutral conformance suite so a second implementation can prove itself. Witnessing and timestamping reuse existing open source. Five milestones; the first two make the project ready to propose.</p>
 </section>
 
 <section class="limits">
@@ -238,13 +238,13 @@ code{font-family:var(--mono);font-size:.88em}
     <li>Does not exist: any implementation. The vectors have not been checked against an independent Merkle library, and nothing covers signatures yet.</li>
     <li>Unsolved: how a verifier learns which keys belong to which organization. Until it is, "independent" rests on operator names that are assertions.</li>
     <li>Mappings to other formats come from documentation read on 17 December 2026 and are untested. The OSCAL export, and the promptfoo, PyRIT and Braintrust mappings, are the least certain.</li>
-    <li>The name is a placeholder, and no foundation has been approached.</li>
+    <li>The name Agent Lockbox has a trademark application pending. The acronym ALF and the identifiers derived from it have not been searched, and no foundation has been approached.</li>
   </ul>
 </section>
 
 <footer>
   <p><strong>What we want first:</strong> objections. Things that cannot be built, things another standard already does, things an auditor or regulator would not accept.</p>
-  <p>Initiated by Konsenso. Repository contents: specification and mapping annex, JSON Schemas, examples and vectors, reference-implementation plan, and a note on the path to a neutral foundation.</p>
+  <p>Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending). Initiated by Konsenso. Repository contents: specification and mapping annex, JSON Schemas, examples and vectors, reference-implementation plan, and a note on the path to a neutral foundation.</p>
 </footer>
 
 </main>

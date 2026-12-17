@@ -10,25 +10,25 @@ Sources: schema files `eval.schema.json` and `instance_level_eval.schema.json` a
 
 ### A.1 Approach
 
-EEE is the closest existing work and is community-governed. AEF should reuse its vocabulary and not fork it. Three facts shape the approach:
+EEE is the closest existing work and is community-governed. ALF should reuse its vocabulary and not fork it. Three facts shape the approach:
 
 - Both EEE schemas set `additionalProperties: false` at the top level. The sanctioned free-form slot, `additional_details`, accepts only string values. Extending EEE with agent-test semantics therefore needs upstream schema changes.
 - EEE has no integrity or provenance beyond a file or sample checksum (`sha256` or `md5`, with no statement of exactly which bytes are hashed). Timestamps have no enforced format (`retrieved_timestamp` is described as epoch but typed as an unconstrained string; EEE issue 237). `evaluation_id` is built from benchmark, model and a timestamp, and is not content-addressed.
 - Version 0.4.0 moves transcripts out of sample rows into a separate traces file in the ATIF trajectory format, and drops `is_correct`.
 
-**Recommendation:** (1) store unmodified EEE files as `artifact` entries (`native_format: every-eval-ever.eval 0.3.0`, and the samples and traces files likewise); (2) provide converters EEE to `aef.result` and back, and keep a `crosswalk` of EEE identifiers in each result; (3) take the small gaps upstream as EEE proposals (a defined timestamp format, a precise statement of what the checksum covers, a typed judge block, which is EEE issue 324); (4) do not ask EEE to take on stage, origin, attack semantics or integrity, which belong to evidence storage and not to benchmark reporting.
+**Recommendation:** (1) store unmodified EEE files as `artifact` entries (`native_format: every-eval-ever.eval 0.3.0`, and the samples and traces files likewise); (2) provide converters EEE to `alf.result` and back, and keep a `crosswalk` of EEE identifiers in each result; (3) take the small gaps upstream as EEE proposals (a defined timestamp format, a precise statement of what the checksum covers, a typed judge block, which is EEE issue 324); (4) do not ask EEE to take on stage, origin, attack semantics or integrity, which belong to evidence storage and not to benchmark reporting.
 
-### A.2 Field mapping, instance level to `aef.result`
+### A.2 Field mapping, instance level to `alf.result`
 
-| EEE (0.3.0) | AEF | Notes |
+| EEE (0.3.0) | ALF | Notes |
 |---|---|---|
 | `evaluation_id` | `run.id` and `crosswalk.eee_evaluation_id` | Not equivalent: EEE's is benchmark/model/timestamp. |
 | `evaluation_result_id` | `crosswalk.eee_evaluation_result_id` | Join key to the aggregate record. |
 | `sample_id` | `case.id` | |
-| `sample_hash` | not `case.digest` | EEE hashes `input.raw` joined with `reference` without a separator. AEF's `case.digest` covers the whole case definition. Keep EEE's in `crosswalk`. |
+| `sample_hash` | not `case.digest` | EEE hashes `input.raw` joined with `reference` without a separator. ALF's `case.digest` covers the whole case definition. Keep EEE's in `crosswalk`. |
 | `interaction_type` (`single_turn`, `multi_turn`, `agentic`) | `interaction.type` | Same values. |
 | `input.raw`, `input.reference` | first user message; reference in `crosswalk` or `extensions` | |
-| `messages[]` (`turn_idx`, `role`, `content`, `tool_calls`, `tool_call_id`) | `interaction.messages[]` | Tool-call `arguments` are string-valued in EEE (non-strings are JSON-encoded). AEF keeps structured values. Exporting to EEE stringifies each value. |
+| `messages[]` (`turn_idx`, `role`, `content`, `tool_calls`, `tool_call_id`) | `interaction.messages[]` | Tool-call `arguments` are string-valued in EEE (non-strings are JSON-encoded). ALF keeps structured values. Exporting to EEE stringifies each value. |
 | `output.raw` | last assistant message | |
 | `answer_attribution[]` | `extensions` (`org.eee.answer_attribution`) | |
 | `evaluation.score` | `outcome.score.value` | |
@@ -41,7 +41,7 @@ EEE is the closest existing work and is community-governed. AEF should reuse its
 
 ### A.3 Field mapping, aggregate level
 
-| EEE aggregate (0.3.0) | AEF |
+| EEE aggregate (0.3.0) | ALF |
 |---|---|
 | `schema_version` | `payload.schema` of the artifact (`every-eval-ever.eval@0.3.0`) |
 | `retrieved_timestamp` | `recorded.at` (a trusted value, unlike EEE's claim) |
@@ -50,20 +50,20 @@ EEE is the closest existing work and is community-governed. AEF should reuse its
 | `source_metadata.evaluator_relationship` (`first_party`, `third_party`, `collaborative`, `other`) | **Derived** by comparing `producer.operator` with `subject.system.operator`; not asserted. Export maps equal to `first_party`, different to `third_party`. |
 | `source_metadata.source_type` (`documentation`, `evaluation_run`) | `origin` and `producer.kind` (scraped aggregates are not evidence of a run) |
 | `eval_library{name,version}` | `run.harness` |
-| `model_info` | `subject.system.model[]` (AEF describes the system; EEE describes the model) |
+| `model_info` | `subject.system.model[]` (ALF describes the system; EEE describes the model) |
 | `evaluation_results[].metric_config`, `score_details` | `outcome.score` with scale, direction and `uncertainty` |
 | `evaluation_results[].metric_config.llm_scoring` | `evaluator` (kind `model`, `judges[]`) |
 | `generation_config.generation_args` | `run.config_digest` (digest of the config) and `extensions` |
 | `generation_config...eval_plan`, `eval_limits`, `sandbox`, `agentic_eval_config` | `extensions` (these move in 0.4.0) |
 | `detailed_evaluation_results.checksum` and `hash_algorithm` | `payload.digest` (sha256 required) |
 
-### A.4 What EEE lacks that AEF adds
+### A.4 What EEE lacks that ALF adds
 
 Stage and origin; the identity of a *system* (not a model) with build digest and operator; red-team and attack semantics; evaluator versioning; trusted time; a tamper-evident ledger; telemetry segments and links from results to traces; waivers, supersession and erasure; and an explicit statement of what was not checked.
 
 ### A.5 Tracking risk
 
-Pull request 374 is unmerged and changes the sample, trace and aggregate formats. Any converter must be pinned to a schema version and re-checked when 0.4.0 lands. The EEE multi-agent issue (377) and agentic-trajectory issue (325) are open and overlap with AEF's interests; engaging there is cheaper than diverging.
+Pull request 374 is unmerged and changes the sample, trace and aggregate formats. Any converter must be pinned to a schema version and re-checked when 0.4.0 lands. The EEE multi-agent issue (377) and agentic-trajectory issue (325) are open and overlap with ALF's interests; engaging there is cheaper than diverging.
 
 ## B. NIST OSCAL (Assessment Results)
 
@@ -71,13 +71,13 @@ Source: pages.nist.gov/OSCAL, release v1.2.3 (release date not found). **Partly 
 
 ### B.1 Approach
 
-OSCAL is a control-centric language. Its Assessment Results model is tied to an Assessment Plan and, through it, to a system security plan, and was derived from a FedRAMP assessment report template. It is a poor fit as a store for raw evidence (no separate evidence model, nothing for time-series data, no integrity beyond what a document signature gives) and a good fit as an **output**: a way to present AEF evidence to people who work in control frameworks. I found no OSCAL material on AI systems or agents.
+OSCAL is a control-centric language. Its Assessment Results model is tied to an Assessment Plan and, through it, to a system security plan, and was derived from a FedRAMP assessment report template. It is a poor fit as a store for raw evidence (no separate evidence model, nothing for time-series data, no integrity beyond what a document signature gives) and a good fit as an **output**: a way to present ALF evidence to people who work in control frameworks. I found no OSCAL material on AI systems or agents.
 
-**Recommendation:** an export profile, AEF to OSCAL Assessment Results, plus a published OSCAL `prop` namespace for AEF identifiers. Do not use OSCAL as the storage format.
+**Recommendation:** an export profile, ALF to OSCAL Assessment Results, plus a published OSCAL `prop` namespace for ALF identifiers. Do not use OSCAL as the storage format.
 
 ### B.2 Sketch of the export
 
-| AEF | OSCAL (v1.2.3 field names) |
+| ALF | OSCAL (v1.2.3 field names) |
 |---|---|
 | A set of results for one system, stage and period | one `result` (`title`, `description`, `start`, `end`) |
 | A `result` entry | an `observation` (`title`, `description`, `methods` = TEST, `collected` = `occurred.end`) |
@@ -86,7 +86,7 @@ OSCAL is a control-centric language. Its Assessment Results model is tied to an 
 | The payload (content) | `relevant-evidence` (`href`, `description`), with the content published as a back-matter resource |
 | Content digest | the resource's `rlinks` hash. **Unverified**: I did not read the back-matter outline. Check that rlinks can carry a hash and algorithm. |
 | An annotation of kind `review` or `remediation` | `findings` (status) and `risks` (`remediations`). **Unverified**: findings fields not read. |
-| Entry `id`, leaf hash, checkpoint | `prop` elements in an AEF namespace (`ns` = a URI we publish), on the observation. OSCAL's namespace rule (a prop's name is qualified by its `ns`) makes this possible without coordination. |
+| Entry `id`, leaf hash, checkpoint | `prop` elements in an ALF namespace (`ns` = a URI we publish), on the observation. OSCAL's namespace rule (a prop's name is qualified by its `ns`) makes this possible without coordination. |
 | `taxonomy` (a control id) | the control selected in `reviewed-controls` |
 
 Open issues: Assessment Results must import an Assessment Plan (`import-ap`), so the exporter needs an AP to point at, or must emit a minimal one. OSCAL's `methods` is an open string array and the values EXAMINE, INTERVIEW and TEST were not confirmed from the pages read. OSCAL has no notion of an agent stage or origin; use props.
@@ -95,7 +95,7 @@ Open issues: Assessment Results must import an Assessment Plan (`import-ap`), so
 
 Source: the standalone `semantic-conventions-genai` repository (v0.1.0, the first release; every area marked **Development**); OTLP 1.12.0. The old `opentelemetry.io/docs/specs/semconv/gen-ai/` pages now only redirect. Release dates were not captured.
 
-| OTel | AEF |
+| OTel | ALF |
 |---|---|
 | OTLP traces, logs, metrics | `telemetry_segment` bytes, untouched |
 | `deployment.environment.name` (Stable) | `subject.stage` |
@@ -103,15 +103,15 @@ Source: the standalone `semantic-conventions-genai` repository (v0.1.0, the firs
 | `gen_ai.agent.name`, `gen_ai.agent.invocation.root`, `gen_ai.conversation.id` | identify agent invocations and conversations inside segments; `observed_in` links use `trace_id` and `span_id` |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` (`NO_CONTENT` default) | `capture.content` |
 | `gen_ai.evaluation.result` event: `gen_ai.evaluation.name` (required), `.score.value`, `.score.label`, `.explanation`, `gen_ai.response.id` | An adapter MAY derive a `result` entry from the event: name to `case.id`, label to `outcome.verdict`, value to `outcome.score.value`, explanation to `outcome.rationale`, the span to an `observed_in` link and `derived_from` the segment. `origin` is set by the adapter and not inferred. The event has no evaluator identity, annotator kind or metadata, so those fields stay empty. |
-| `gen_ai.evaluation.result` write-back | AEF results MAY be emitted as these events onto the customer's own spans, so they appear in the observability tool already in use. Needs write access; fields beyond the five above cannot be carried. |
+| `gen_ai.evaluation.result` write-back | ALF results MAY be emitted as these events onto the customer's own spans, so they appear in the observability tool already in use. Needs write access; fields beyond the five above cannot be carried. |
 
-The conventions are explicitly unstable. Segments store whatever bytes were sealed, so changes in attribute names do not break stored evidence. The manifest's `semconv` field says which version the data claims to follow. Note: the OTLP specification defines acknowledgements for one client and server pair only, allows duplicates, and says sampling can make traces incomplete. AEF's `completeness` and `sequence` fields exist for these reasons. No signing or integrity mechanism was found in the OTel trace model, OTLP, or the GenAI conventions.
+The conventions are explicitly unstable. Segments store whatever bytes were sealed, so changes in attribute names do not break stored evidence. The manifest's `semconv` field says which version the data claims to follow. Note: the OTLP specification defines acknowledgements for one client and server pair only, allows duplicates, and says sampling can make traces incomplete. ALF's `completeness` and `sequence` fields exist for these reasons. No signing or integrity mechanism was found in the OTel trace model, OTLP, or the GenAI conventions.
 
 ## D. OpenInference
 
 Source: the OpenInference specification (Arize); no spec version number was seen. OpenInference traces are valid OTLP.
 
-| OpenInference | AEF |
+| OpenInference | ALF |
 |---|---|
 | Spans with `openinference.span.kind` (`LLM`, `AGENT`, `TOOL`, `RETRIEVER`, `EVALUATOR`, `GUARDRAIL`, and others) | segment bytes as stored. Adapters read span kind to find agent and tool activity. |
 | `session.id` | maps to `gen_ai.conversation.id` on OTel export; used in links |
@@ -125,7 +125,7 @@ OpenInference's own export to OTel GenAI conventions is experimental and lossy i
 | Source | Native format | Mapping sketch | Confidence |
 |---|---|---|---|
 | **UK AISI Inspect** | `.eval` (binary, zip-based) or `.json` EvalLog: `version`, `status`, `eval` (EvalSpec: `run_id`, `eval_id`, `task`, `model`, `created`...), `results`, `samples[]` (`id`, `epoch`, `input`, `messages`, `output`, `scores`, `events`, `uuid`, timings), `stats` | `.eval` kept as artifact. Per sample and epoch: one `result`. `epoch` to `run.trial`, `eval.run_id` to `run.id`, `scores` to `outcome`, `uuid` to `crosswalk`. Events carry the full transcript and model calls; keep them in the artifact and reference. | Medium. Field lists came partly from summaries. |
-| **NVIDIA garak** | `garak.<uuid>.report.jsonl`; each line has `entry_type`: `attempt` (uuid, status 0, 1 or 2), `eval` (per probe-detector pair, with pass counts and confidence intervals), `digest` (technique and intent matrix) | One `result` (kind `red_team`) per attempt with its probe as `attack.technique`. **Invert**: garak's "hit" is a successful attack, which AEF records as `fail`. `eval` and `digest` lines stay in the artifact; `eval` figures MAY go to `outcome.uncertainty`. | Medium. A start-run line was not confirmed. No schema version in the report. |
+| **NVIDIA garak** | `garak.<uuid>.report.jsonl`; each line has `entry_type`: `attempt` (uuid, status 0, 1 or 2), `eval` (per probe-detector pair, with pass counts and confidence intervals), `digest` (technique and intent matrix) | One `result` (kind `red_team`) per attempt with its probe as `attack.technique`. **Invert**: garak's "hit" is a successful attack, which ALF records as `fail`. `eval` and `digest` lines stay in the artifact; `eval` figures MAY go to `outcome.uncertainty`. | Medium. A start-run line was not confirmed. No schema version in the report. |
 | **Braintrust** | Rows over a REST API (`projects/logs`, `experiments`, `datasets`); fields `input`, `output`, `expected`, `metadata`, `metrics`, `scores` (0 to 1), `tags`, `span_attributes.type`, `span_id`, `root_span_id`, `error`; export through the API, BTQL, or `bt sync` (NDJSON) | Export file kept as artifact. Logs are traces in a proprietary shape: adapters MAY translate to OTLP segments (and record that they did), or extract `result` entries from experiment rows. `scores.<name>` to `outcome.score`; `root_span_id` to a link. | Low to medium. Row schema pages were not read. |
 | **promptfoo** | JSON and JSONL results; red-team plugins and strategies | **Not mapped.** The output format was not confirmed from the pages read. | Unknown |
 | **Microsoft PyRIT** | SQLite or Azure SQL memory: conversation pieces, scores, attack results | **Not mapped.** Field names were not read. (The konsenso-oss-cli importer reads PyRIT *seed datasets*, which is a different thing.) | Unknown |
@@ -141,4 +141,4 @@ The prototype and `konsenso-oss-cli` write a JSONL file in which each record's h
 
 ## G. in-toto and SCITT
 
-AEF entries are not in-toto statements, but a set of entries is a natural **subject** for one: an in-toto Statement v1 whose subjects are agent build digests and whose predicate summarizes a run (the prototype's attestation is of this shape, signed with DSSE). A predicate type for agent assessments would go through in-toto's predicate-proposal process (a pull request using the ITE-9 template, discussed at the monthly community meeting). That is a companion specification, not part of AEF 0.1. SCITT is covered in the main specification, section 7.7.
+ALF entries are not in-toto statements, but a set of entries is a natural **subject** for one: an in-toto Statement v1 whose subjects are agent build digests and whose predicate summarizes a run (the prototype's attestation is of this shape, signed with DSSE). A predicate type for agent assessments would go through in-toto's predicate-proposal process (a pull request using the ITE-9 template, discussed at the monthly community meeting). That is a companion specification, not part of ALF 0.1. SCITT is covered in the main specification, section 7.7.

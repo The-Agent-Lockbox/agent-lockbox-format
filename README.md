@@ -1,14 +1,16 @@
-# Agent Evidence Format (AEF)
+# Agent Lockbox Format (ALF)
 
 **A proposed open standard for storing evidence about AI agents so that someone who was not there can verify it.**
 
-Strawman 0.1, December 2026. A draft for discussion, not endorsed by any foundation. "Agent Evidence Format" and "AEF" are working names.
+Strawman 0.1, December 2026. A draft for discussion, not endorsed by any foundation.
+
+The project is **Agent Lockbox™**, and this repository holds the Agent Lockbox Format (ALF) specification. See [`TRADEMARKS.md`](TRADEMARKS.md).
 
 ## The problem
 
 Agents are tested before release (evals, red-teaming, behavioural tests, human review) and observed after it (OpenTelemetry traces, logs, metrics). The results live in many tools and formats, mostly controlled by the party being assessed. An auditor, customer or regulator who asks "what was tested, what was seen, has anyone changed it?" gets files they cannot check.
 
-## What AEF defines
+## What ALF defines
 
 - **One entry format** for all agent evidence: who or what it is about (system, version, build digest, stage, origin), who produced it, when, what it contains (by digest), and how it links to other evidence.
 - **Two payload shapes for two kinds of evidence.** *Results*: point-in-time verdicts from evals, red-team attacks and tests. *Telemetry segments*: sealed batches of OpenTelemetry data, with per-stream continuity so a removed stretch is detectable. Plus opaque artifacts (native logs kept byte for byte) and annotations (reviews, waivers, corrections, erasures).
@@ -22,7 +24,7 @@ It does **not** define evaluation methodology, scores, test content, taxonomies,
 
 | File | What it is |
 |---|---|
-| [`spec/AEF-0.1-strawman.md`](spec/AEF-0.1-strawman.md) | The specification, with open questions in section 15 |
+| [`spec/ALF-0.1-strawman.md`](spec/ALF-0.1-strawman.md) | The specification, with open questions in section 15 |
 | [`spec/annex-mappings.md`](spec/annex-mappings.md) | Mappings to Every Eval Ever, OSCAL, OpenTelemetry, OpenInference, Inspect, garak, Braintrust, and the Konsenso prototype ledger |
 | [`docs/reference-implementation.md`](docs/reference-implementation.md) | Description of the proposed open source reference implementation, milestones, and the open-core line |
 | [`docs/path-to-neutral-home.md`](docs/path-to-neutral-home.md) | Where this could be hosted (AAIF first, FINOS second), process, and what is unknown |
@@ -52,9 +54,11 @@ The second command validates the examples against the schemas, confirms nine inv
 
 The most useful responses at this stage are objections: things that cannot be built, things already covered by another standard, things a regulator or auditor would not accept. Open an issue per open question in section 15 of the specification, or per annex mapping you can correct.
 
-## Licence (proposed)
+## Licence and copyright
 
-Specification text: CC-BY-4.0. Code and schemas: Apache-2.0. Not final; the host foundation's policy will decide. No licence file is included until it does.
+Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending); see [`TRADEMARKS.md`](TRADEMARKS.md) for how the name may be used.
+
+Licensed under the GNU General Public License, version 3 (see [`LICENSE`](LICENSE)). The licence will be revisited when the project moves to a foundation.
 
 ## Adjacent work
 

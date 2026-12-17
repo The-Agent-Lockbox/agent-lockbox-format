@@ -1,13 +1,14 @@
-# Agent Evidence Format (AEF), strawman 0.1
+# Agent Lockbox Format (ALF), strawman 0.1
 
 | | |
 |---|---|
 | **Status** | Strawman for discussion. Not endorsed by any foundation. Nothing here is stable. |
 | **Date** | 17 December 2026 |
-| **Working title** | "Agent Evidence Format" and "AEF" are placeholders. No trademark or name search has been done. |
-| **Initiated by** | Konsenso, which intends to build its evidence locker product on this format. The goal is a vendor-neutral specification in a neutral foundation. |
+| **Project name** | Agent Lockbox™. This document specifies the Agent Lockbox Format (ALF). No clearance search has been done for the acronym "ALF" or the identifiers derived from it. |
+| **Initiated by** | Konsenso. The goal is a vendor-neutral specification in a neutral foundation. |
 | **Schemas** | `schemas/*.json` (draft 2020-12). Their `$id` URLs are placeholders. |
-| **Licence (proposed)** | Specification text CC-BY-4.0. Reference code Apache-2.0. Not final; see section 14 and `docs/path-to-neutral-home.md`. |
+| **Copyright and trademark** | Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending); see `TRADEMARKS.md`. |
+| **Licence** | GNU General Public License, version 3 (`LICENSE`). To be revisited on moving to a foundation. |
 
 Facts about other standards were read on 17 December 2026 and are marked where they are second-hand or unverified. Re-check before relying on them.
 
@@ -17,9 +18,9 @@ Facts about other standards were read on 17 December 2026 and are marked where t
 
 AI agents are tested before release (evals, red-teaming, behavioural tests, human review) and observed after it (OpenTelemetry traces, logs and metrics). The results sit in a dozen incompatible formats, in tools the agent's developer controls. When an auditor, a customer or a regulator asks what was tested, what was seen, and whether anyone has changed the record since, there is nothing portable to hand over and nothing the recipient can check without trusting the developer.
 
-AEF defines how to **store evidence about agents** so that it can be moved between tools, kept for years, and **verified by someone who was not there**.
+ALF defines how to **store evidence about agents** so that it can be moved between tools, kept for years, and **verified by someone who was not there**.
 
-AEF standardizes:
+ALF standardizes:
 
 1. The **entry**, the unit of evidence: who or what it is about, who produced it, when, what it contains (by digest), and how it links to other evidence.
 2. Two **payload types** for the two shapes of evidence: point-in-time **results** (section 6.1) and time-series **telemetry segments** (section 6.2). Plus opaque **artifacts** (6.3) and later **annotations** (6.4).
@@ -27,7 +28,7 @@ AEF standardizes:
 4. A **verification procedure** and a report that states what was and was not checked (section 9).
 5. **Conformance levels** that say how much independence a body of evidence can claim (section 3).
 
-AEF does **not** standardize: evaluation methodology, scoring rules, test content, attack techniques, vulnerability taxonomies (it references them), user interfaces, retention periods, or how keys are bound to organizations. It is a record format and a verification method, not a way to decide whether an agent is safe.
+ALF does **not** standardize: evaluation methodology, scoring rules, test content, attack techniques, vulnerability taxonomies (it references them), user interfaces, retention periods, or how keys are bound to organizations. It is a record format and a verification method, not a way to decide whether an agent is safe.
 
 Key words MUST, SHOULD and MAY are used as in RFC 2119 and RFC 8174.
 
@@ -60,9 +61,9 @@ The two shapes of evidence stay separate because they are different:
 |---|---|---|
 | Shape | One verdict about one case, one trial | Unbounded, ordered, high volume |
 | Produced by | A harness, a CI job, a person | An application and its collectors |
-| Unit in AEF | One entry per result | One entry per sealed **segment** (not per span) |
+| Unit in ALF | One entry per result | One entry per sealed **segment** (not per span) |
 | Integrity question | Was this result altered or dropped? | Was any stretch of the stream removed or altered? |
-| How AEF answers | Ledger inclusion and consistency proofs | Same, plus per-stream continuity (`sequence.previous_digest`) |
+| How ALF answers | Ledger inclusion and consistency proofs | Same, plus per-stream continuity (`sequence.previous_digest`) |
 | Content | Verdict, transcript, rationale (may contain personal data) | OTLP bytes exactly as the collector sealed them |
 
 They meet in the **links** between entries: a result `observed_in` the traces it caused, an annotation `annotates` a result, a newer result `supersedes` an older one.
@@ -71,9 +72,9 @@ Three roles matter throughout: the **subject operator** (runs the agent), the **
 
 ## 3. Trust model and conformance levels
 
-### 3.1 What AEF can and cannot show
+### 3.1 What ALF can and cannot show
 
-A valid ledger shows that, as of a checkpoint, the entries in it have not been altered, removed or reordered since they were recorded (the recorder, or someone who stole its key, could still have written false entries or refused to record true ones). It shows nothing about whether the evidence is true. A harness can be wrong, a judge model can be wrong, a collector can drop spans. AEF makes those limits visible instead of hiding them.
+A valid ledger shows that, as of a checkpoint, the entries in it have not been altered, removed or reordered since they were recorded (the recorder, or someone who stole its key, could still have written false entries or refused to record true ones). It shows nothing about whether the evidence is true. A harness can be wrong, a judge model can be wrong, a collector can drop spans. ALF makes those limits visible instead of hiding them.
 
 ### 3.2 Independence is checkable, not asserted
 
@@ -104,7 +105,7 @@ An entry is a JSON object. Top-level fields are fixed (unknown top-level fields 
 
 | Field | Req. | Meaning |
 |---|---|---|
-| `aef` | yes | Spec version, `"0.1"`. |
+| `alf` | yes | Spec version, `"0.1"`. |
 | `type` | yes | `result`, `telemetry_segment`, `artifact` or `annotation`. |
 | `id` | yes | `urn:uuid:...`, assigned by the producer. A recorder MUST NOT admit two entries with the same `id` (this makes retries and OTLP-style duplicate delivery safe). |
 | `subject` | yes | What the evidence is about (4.3). |
@@ -158,7 +159,7 @@ An entry whose `producer.operator` equals `subject.system.operator` is **self-at
 ### 4.5 Payload
 
 ```json
-"payload": {"schema": "aef.result@1", "media_type": "application/json",
+"payload": {"schema": "alf.result@1", "media_type": "application/json",
             "digest": "sha256:…", "size": 2010, "inline": { … }, "locations": ["…"]}
 ```
 
@@ -172,7 +173,7 @@ An entry whose `producer.operator` equals `subject.system.operator` is **self-at
 
 ### 4.7 Extensions and registries
 
-Lessons taken from Every Eval Ever: a closed top level with no namespaced escape hatch pushes everything into free-form string maps. AEF instead allows `extensions` objects keyed by reverse-DNS names (`org.example.thing`) with arbitrary JSON values. Unknown extensions MUST be preserved and MAY be ignored. Enumerations that say "or `x-…`" can be extended without a spec change.
+Lessons taken from Every Eval Ever: a closed top level with no namespaced escape hatch pushes everything into free-form string maps. ALF instead allows `extensions` objects keyed by reverse-DNS names (`org.example.thing`) with arbitrary JSON values. Unknown extensions MUST be preserved and MAY be ignored. Enumerations that say "or `x-…`" can be extended without a spec change.
 
 Registries kept in the repository: payload schemas, `rel` values, `taxonomy.scheme` names, `case.kind` values. Changes go through the process in section 14.
 
@@ -182,7 +183,7 @@ Registries kept in the repository: payload schemas, `rel` values, `taxonomy.sche
 
 Entries and JSON payloads are hashed in their JSON Canonicalization Scheme form (RFC 8785, JCS): UTF-8, no insignificant whitespace, members sorted by UTF-16 code unit, ECMAScript number formatting. Inputs MUST satisfy I-JSON (RFC 7493): no duplicate member names, no `NaN` or infinity, no lone surrogates. Integers beyond 2^53 and any value that must round-trip exactly MUST be written as strings. (JCS is Informational, not Standards Track, which is a reason to keep deterministic CBOR in view; see OQ-4.)
 
-Timestamps in AEF fields are RFC 3339 UTC with `Z`. OpenTelemetry's 64-bit nanosecond timestamps stay inside telemetry bytes untouched.
+Timestamps in ALF fields are RFC 3339 UTC with `Z`. OpenTelemetry's 64-bit nanosecond timestamps stay inside telemetry bytes untouched.
 
 ### 5.2 What is hashed
 
@@ -191,13 +192,13 @@ Timestamps in AEF fields are RFC 3339 UTC with `Z`. OpenTelemetry's 64-bit nanos
 
 ### 5.3 Producer signatures
 
-A producer MAY sign its submission with a DSSE envelope (DSSE 1.0.2). `payloadType` is `application/vnd.aef.submission+json`; the payload is JCS(submission). Verifiers MUST verify the signature over the exact bytes of the decoded payload and MUST NOT re-serialize before verifying (DSSE's own rule), and MUST check that the decoded submission equals the entry with `recorded` and `producer_signature` removed. The `keyid` is a hint and MUST NOT drive trust decisions. Key distribution is out of scope (OQ-5).
+A producer MAY sign its submission with a DSSE envelope (DSSE 1.0.2). `payloadType` is `application/vnd.alf.submission+json`; the payload is JCS(submission). Verifiers MUST verify the signature over the exact bytes of the decoded payload and MUST NOT re-serialize before verifying (DSSE's own rule), and MUST check that the decoded submission equals the entry with `recorded` and `producer_signature` removed. The `keyid` is a hint and MUST NOT drive trust decisions. Key distribution is out of scope (OQ-5).
 
 ## 6. Payload types
 
 Each type has a schema in `schemas/`. `summary` fields live in the ledger so queries and attestations need no content access; a verifier that can read the payload MUST check that the summary agrees with it.
 
-### 6.1 `result` (`aef.result@1`): a point-in-time result
+### 6.1 `result` (`alf.result@1`): a point-in-time result
 
 One case, one trial, one verdict. Main parts:
 
@@ -218,7 +219,7 @@ One case, one trial, one verdict. Main parts:
 
 `summary`: `case_id`, `run_id`, `trial`, `verdict`, `severity`.
 
-### 6.2 `telemetry_segment` (`aef.telemetry-segment@1`): sealed time-series data
+### 6.2 `telemetry_segment` (`alf.telemetry-segment@1`): sealed time-series data
 
 A collector accumulates OpenTelemetry data for one **stream** (one emitter and signal) and **seals** it into a segment when a size or age limit is reached. The entry carries a small manifest (inline, no personal data); the data is the bytes named by `content`, in the content store.
 
@@ -232,17 +233,17 @@ A collector accumulates OpenTelemetry data for one **stream** (one emitter and s
 | `counts`, `semconv`, `capture`, `completeness` | Span, record or point counts and the drops the collector reported; which semantic conventions and versions the data follows (for example `gen_ai` 0.1.0, development); content-capture mode and sampling policy; what the collector knows about gaps (`complete`, `partial` or `unknown`, with the basis). `unknown` is the honest default. |
 | `trace_index` | Optional digest of a separate object listing the trace ids in the segment, so results can be linked to traces without reading the data. |
 
-Why segments and not spans: a ledger entry per span would put the log, not the application, on the critical path, and would make the ledger a trace backend. AEF assumes a trace backend exists. It seals what the backend ingests. Consequence: verifying one span means obtaining its whole segment. A smaller-grained scheme (a Merkle tree inside each segment) is left open (OQ-6).
+Why segments and not spans: a ledger entry per span would put the log, not the application, on the critical path, and would make the ledger a trace backend. ALF assumes a trace backend exists. It seals what the backend ingests. Consequence: verifying one span means obtaining its whole segment. A smaller-grained scheme (a Merkle tree inside each segment) is left open (OQ-6).
 
 Segment bytes may contain duplicates (OTLP acknowledges delivery only between one client and one server, and allows duplicates after reconnects), out-of-order data and partial traces. Consumers deduplicate by `(trace_id, span_id)`. OTLP traces are routinely incomplete for ordinary reasons such as sampling, so a missing parent proves incompleteness and its absence proves nothing.
 
 `summary`: `signal`, `stream_id`, `index`, and a count (`spans`, `log_records` or `data_points`).
 
-### 6.3 `artifact` (`aef.artifact@1`): an opaque file kept as it was
+### 6.3 `artifact` (`alf.artifact@1`): an opaque file kept as it was
 
 Adapters MUST keep the original: a native log (an Inspect `.eval` file, a garak `report.jsonl`, a Braintrust export, an EEE JSON file) is stored byte for byte as an artifact entry, with `native_format{name, version}`. The normalized `result` entries derived from it link back with `derived_from`. If a mapping later turns out wrong, the original is still there to convert again. The manifest holds `native_format`, `content{digest,size,media_type}` and an optional description. `summary`: `native_format`.
 
-### 6.4 `annotation` (`aef.annotation@1`): later statements about earlier evidence
+### 6.4 `annotation` (`alf.annotation@1`): later statements about earlier evidence
 
 Entries are never edited. A human review, a **waiver** (which MUST have an expiry), a remediation record, a **supersession** (a corrected result), a dispute, a retraction or an **erasure** is a new entry whose `targets` point back by entry `id` or content digest, naming the actor. The annotation payload is small and inline. `summary`: `kind`, `targets` (count).
 
@@ -250,7 +251,7 @@ Entries are never edited. A human review, a **waiver** (which MUST have an expir
 
 ### 7.1 Structure
 
-The ledger is an append-only Merkle tree with the hashing of RFC 9162 section 2.1 (SHA-256): leaf hash `SHA-256(0x00 || leaf_input)`, node hash `SHA-256(0x01 || left || right)`, and the usual split at the largest power of two below the tree size. The leaf at index *i* is entry *i*; the index is the entry's position and is not stored in the entry. RFC 9162 is Experimental, but its tree is the construction of RFC 6962 (my recollection, not re-checked) and is the basis of the `RFC9162_SHA256` receipts of RFC 9942 (COSE Receipts), so the mathematics is stable; AEF uses the tree and its proofs and not CT's wire protocol.
+The ledger is an append-only Merkle tree with the hashing of RFC 9162 section 2.1 (SHA-256): leaf hash `SHA-256(0x00 || leaf_input)`, node hash `SHA-256(0x01 || left || right)`, and the usual split at the largest power of two below the tree size. The leaf at index *i* is entry *i*; the index is the entry's position and is not stored in the entry. RFC 9162 is Experimental, but its tree is the construction of RFC 6962 (my recollection, not re-checked) and is the basis of the `RFC9162_SHA256` receipts of RFC 9942 (COSE Receipts), so the mathematics is stable; ALF uses the tree and its proofs and not CT's wire protocol.
 
 (The Konsenso prototype uses a simpler linear hash chain. A tree adds inclusion proofs of logarithmic size and consistency proofs, which let a third party check one entry or an append-only claim without replaying the whole ledger.)
 
@@ -260,7 +261,7 @@ On receiving a submission a recorder MUST: validate it against the schemas; reje
 
 ### 7.3 Checkpoints
 
-A checkpoint is a signed statement of `(origin, tree size, root hash)` in the C2SP **tlog-checkpoint** signed-note format (three body lines: origin, decimal size, base64 root), signed with the recorder's key. A recorder MUST NOT sign two different roots for the same size, and MUST NOT sign a checkpoint inconsistent with one it signed before. Ledger `origin` strings take the form `aef.<recorder-domain>/<ledger-id>`. (The C2SP pages carry no version or date; pin a commit when the spec is finalized. Alternative: COSE receipts, OQ-3.)
+A checkpoint is a signed statement of `(origin, tree size, root hash)` in the C2SP **tlog-checkpoint** signed-note format (three body lines: origin, decimal size, base64 root), signed with the recorder's key. A recorder MUST NOT sign two different roots for the same size, and MUST NOT sign a checkpoint inconsistent with one it signed before. Ledger `origin` strings take the form `alf.<recorder-domain>/<ledger-id>`. (The C2SP pages carry no version or date; pin a commit when the spec is finalized. Alternative: COSE receipts, OQ-3.)
 
 ### 7.4 Witnesses
 
@@ -276,7 +277,7 @@ A deployment MAY run several ledgers (per tenant, per agent, per stage) so that 
 
 ### 7.7 Optional SCITT binding
 
-A recorder MAY also register a COSE_Sign1 statement over an entry's digest with an IETF SCITT transparency service and store the receipt (RFC 9942, tree algorithm `RFC9162_SHA256`) as a link. This gives evidence a path into the SCITT ecosystem without making AEF depend on it. The architecture (RFC 9943) and COSE Receipts (RFC 9942) were published as Proposed Standards in June 2026; the registration API (SCRAPI) was still in the RFC Editor queue when read. Status of implementations: not checked.
+A recorder MAY also register a COSE_Sign1 statement over an entry's digest with an IETF SCITT transparency service and store the receipt (RFC 9942, tree algorithm `RFC9162_SHA256`) as a link. This gives evidence a path into the SCITT ecosystem without making ALF depend on it. The architecture (RFC 9943) and COSE Receipts (RFC 9942) were published as Proposed Standards in June 2026; the registration API (SCRAPI) was still in the RFC Editor queue when read. Status of implementations: not checked.
 
 ## 8. Content store, redaction and erasure
 
@@ -286,7 +287,7 @@ The ledger holds **digests and small index fields, not content**. Content (paylo
 - **Erasure** deletes the bytes and appends an `annotation` of kind `erasure` that targets the digest, with a legal basis stated without personal data. The ledger stays valid. A verifier that cannot fetch content reports `erased` if an erasure annotation exists and `unavailable` if not. `unavailable` without an erasure record is a finding.
 - **Personal data and secrets** MUST NOT be placed in an entry, in `summary`, or in an inline payload. Recorders SHOULD scan for credentials at ingest and reject or redact.
 - **Low-entropy content** (a short, guessable answer) can be recovered from its digest by guessing. Where that matters, producers SHOULD NOT put such content's digest in a ledger a third party can read, or should salt it inside the payload.
-- OpenTelemetry's GenAI content capture is opt-in and off by default (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`). The manifest records the mode in effect. AEF does not turn capture on.
+- OpenTelemetry's GenAI content capture is opt-in and off by default (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`). The manifest records the mode in effect. ALF does not turn capture on.
 
 ## 9. Verification
 
@@ -305,13 +306,13 @@ A verifier takes a ledger or a bundle plus **trust inputs it chooses**: recorder
 | V9 | **Summary**: each `summary` agrees with its payload where the payload is readable. | Payload |
 | V10 | **Independence**: subject, producer and recorder operator names compared (3.2); self-attested entries labelled. | Entries |
 
-The verifier outputs a **report** (JSON, schema to be defined) with five parts: `verified` (what was checked and passed), `failures`, `not_checked` (what could not be checked, with the reason), `assumptions` (every trust input used) and `limits` (fixed text: AEF does not show the agent is secure or the evidence complete; operator names are assertions unless keys are bound; only these cases were run). **A verification never reports success by omission.** The report states the highest level (3.3) it established.
+The verifier outputs a **report** (JSON, schema to be defined) with five parts: `verified` (what was checked and passed), `failures`, `not_checked` (what could not be checked, with the reason), `assumptions` (every trust input used) and `limits` (fixed text: ALF does not show the agent is secure or the evidence complete; operator names are assertions unless keys are bound; only these cases were run). **A verification never reports success by omission.** The report states the highest level (3.3) it established.
 
 Tamper cases the conformance suite will include (the small vectors in `test-vectors/` cover the first three): edit an entry; delete the last entry; reorder entries; truncate the tail while serving an old checkpoint; split view (two valid checkpoints of the same size with different roots); delete a middle telemetry segment; swap content bytes; forge a producer signature; present a waiver with no expiry.
 
 ## 10. Bundles
 
-A **bundle** is a read-only package for handing a subset of evidence to someone who was not there (an auditor, a customer). A manifest `bundle.json` (media type `application/vnd.aef.bundle+json`) lists: the ledger `origin`; one or more signed checkpoints; the entries, each with its inclusion proof (index, tree size, audit path); the digests of included content with their paths in the package; optional consistency proofs between the checkpoints; optional witness cosignatures and timestamp tokens. Content lives in `content/<hex digest>` files. Packaging (zip or tar) is not normative. A bundle can be verified offline with section 9, and may omit content (the digest remains and the verifier reports `unavailable`).
+A **bundle** is a read-only package for handing a subset of evidence to someone who was not there (an auditor, a customer). A manifest `bundle.json` (media type `application/vnd.alf.bundle+json`) lists: the ledger `origin`; one or more signed checkpoints; the entries, each with its inclusion proof (index, tree size, audit path); the digests of included content with their paths in the package; optional consistency proofs between the checkpoints; optional witness cosignatures and timestamp tokens. Content lives in `content/<hex digest>` files. Packaging (zip or tar) is not normative. A bundle can be verified offline with section 9, and may omit content (the digest remains and the verifier reports `unavailable`).
 
 ## 11. Protocol outline (non-normative in 0.1)
 
@@ -343,9 +344,9 @@ Evidence about agents routinely contains users' words and business data. The des
 
 ## 14. Versioning and governance (proposed)
 
-- `aef` carries `MAJOR.MINOR`. 0.x makes no compatibility promise. From 1.0, a breaking change requires a new major version.
-- Released schemas are immutable and archived per version; validators dispatch on the `aef` value. (Every Eval Ever's open 0.4.0 pull request moves the same way: immutable legacy schemas archived per version, validation dispatched on the version.)
-- Changes go through numbered proposals (**AEP-n**: motivation, specification, compatibility, reference-implementation impact), reviewed in the open, with a public comment period before a release. This mirrors the process the AAIF Observability & Traceability working group describes for its own specifications (two-week review, 30-day comment); confirm before adopting.
+- `alf` carries `MAJOR.MINOR`. 0.x makes no compatibility promise. From 1.0, a breaking change requires a new major version.
+- Released schemas are immutable and archived per version; validators dispatch on the `alf` value. (Every Eval Ever's open 0.4.0 pull request moves the same way: immutable legacy schemas archived per version, validation dispatched on the version.)
+- Changes go through numbered proposals (**ALP-n**: motivation, specification, compatibility, reference-implementation impact), reviewed in the open, with a public comment period before a release. This mirrors the process the AAIF Observability & Traceability working group describes for its own specifications (two-week review, 30-day comment); confirm before adopting.
 - A specification needs at least one reference implementation and a conformance suite before 1.0, and a second independent implementation before 1.0 is declared.
 - Intended home: a neutral foundation project with an open technical charter. See `docs/path-to-neutral-home.md`.
 
@@ -353,17 +354,17 @@ Evidence about agents routinely contains users' words and business data. The des
 
 | # | Question | Notes |
 |---|---|---|
-| OQ-1 | Name and namespace. | "AEF" is a placeholder; no search done. |
-| OQ-2 | Relationship to Every Eval Ever: wrap, extend, or upstream. | EEE's top level is closed and its extension slot holds strings only; v0.4.0 (an open pull request when read) moves transcripts to ATIF traces. Proposal here: wrap unmodified EEE records as artifacts, borrow its vocabulary in `aef.result`, convert both ways, and upstream the small gaps. See annex. |
+| OQ-1 | Clearance of the acronym "ALF" and of identifiers derived from it (the `alf` field, `application/vnd.alf.*` media types, `alf.*` schema names). | The project name is Agent Lockbox (trademark application pending) and the format is the Agent Lockbox Format. No search has been done for the acronym or the identifiers. |
+| OQ-2 | Relationship to Every Eval Ever: wrap, extend, or upstream. | EEE's top level is closed and its extension slot holds strings only; v0.4.0 (an open pull request when read) moves transcripts to ATIF traces. Proposal here: wrap unmodified EEE records as artifacts, borrow its vocabulary in `alf.result`, convert both ways, and upstream the small gaps. See annex. |
 | OQ-3 | Checkpoint and receipt format: C2SP signed notes, or COSE receipts (SCITT). | C2SP is JSON-friendly with a witness ecosystem but unversioned. COSE receipts are IETF Proposed Standards. Both could be supported. |
 | OQ-4 | Canonical form: JCS, or deterministic CBOR. | JCS keeps entries human-readable. CBOR fits COSE and binary content. |
 | OQ-5 | Identity and key binding: how does a verifier learn which keys belong to which organization? | Candidates: X.509, Sigstore identity, DIDs, a key registry kept in the ledger itself. Likely a separate companion spec. |
 | OQ-6 | Telemetry granularity and selective disclosure. | Per-segment sealing means proving one span needs the segment. An intra-segment Merkle tree would allow single-span proofs. |
 | OQ-7 | Cross-entry matching of redacted values (keyed pre-redaction digests). | From the Konsenso stage-and-origin design note. |
 | OQ-8 | One ledger per tenant, per agent, or per agent and stage; cross-ledger anchoring. | |
-| OQ-9 | Where does evaluation methodology live? | AAIF's Observability charter treats it as out of scope. AEF records evaluator identity and configuration but defines no method. |
+| OQ-9 | Where does evaluation methodology live? | AAIF's Observability charter treats it as out of scope. ALF records evaluator identity and configuration but defines no method. |
 | OQ-10 | Aggregate results (benchmark summaries such as EEE aggregate records): a `result` kind, or only an artifact? | Currently artifact plus normalized per-sample results. |
-| OQ-11 | Should AEF propose additions to OTel's `gen_ai.evaluation.result` event? | It carries name, score value, label, explanation and response id, but no evaluator identity, annotator kind or metadata; OpenInference has those. |
+| OQ-11 | Should ALF propose additions to OTel's `gen_ai.evaluation.result` event? | It carries name, score value, label, explanation and response id, but no evaluator identity, annotator kind or metadata; OpenInference has those. |
 | OQ-12 | Legal: immutability versus erasure across jurisdictions; patent policy for the specification. | AAIF's spec licence is unconfirmed; FINOS standards use the Community Specification License. |
 | OQ-13 | Conformance suite and second implementation. | Needed before 1.0. |
 | OQ-14 | OSCAL export validity. | See annex: hash fields in back-matter, the Assessment Plan requirement. |

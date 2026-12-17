@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/aef/0.1/annotation.schema.json",
-  "title": "aef.annotation@1 payload (strawman)",
+  "$id": "https://example.org/alf/0.1/annotation.schema.json",
+  "title": "alf.annotation@1 payload (strawman)",
   "description": "A later statement about earlier entries or content. Entries are never edited: a review, waiver, remediation, correction, dispute or erasure is a new entry that points back.",
   "type": "object",
   "additionalProperties": false,

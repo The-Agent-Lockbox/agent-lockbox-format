@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/aef/0.1/entry.schema.json",
-  "title": "AEF entry (strawman 0.1)",
+  "$id": "https://example.org/alf/0.1/entry.schema.json",
+  "title": "ALF entry (strawman 0.1)",
   "description": "One ledger entry: what the recorder hashes into the log. `recorded` and `producer_signature` are added by the recorder; a producer's submission is the same object without them. The $id is a placeholder until the project has a home.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["aef", "type", "id", "subject", "producer", "occurred", "payload"],
+  "required": ["alf", "type", "id", "subject", "producer", "occurred", "payload"],
   "properties": {
-    "aef": {"const": "0.1"},
+    "alf": {"const": "0.1"},
     "type": {"enum": ["result", "telemetry_segment", "artifact", "annotation"]},
     "id": {"type": "string", "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "Assigned by the producer. A recorder MUST NOT admit a second entry with the same id."},
     "subject": {"$ref": "#/$defs/Subject"},
@@ -79,7 +79,7 @@
     "Payload": {
       "type": "object", "additionalProperties": false, "required": ["schema", "media_type", "digest", "size"],
       "properties": {
-        "schema": {"type": "string", "pattern": "^[a-z0-9._-]+@[0-9][0-9A-Za-z.+-]*$", "description": "name@version of a registered payload schema, e.g. aef.result@1."},
+        "schema": {"type": "string", "pattern": "^[a-z0-9._-]+@[0-9][0-9A-Za-z.+-]*$", "description": "name@version of a registered payload schema, e.g. alf.result@1."},
         "media_type": {"type": "string"},
         "digest": {"$ref": "#/$defs/Digest"},
         "size": {"type": "integer", "minimum": 0},
@@ -108,7 +108,7 @@
     "DsseEnvelope": {
       "type": "object", "required": ["payloadType", "payload", "signatures"],
       "properties": {
-        "payloadType": {"const": "application/vnd.aef.submission+json"},
+        "payloadType": {"const": "application/vnd.alf.submission+json"},
         "payload": {"type": "string", "description": "base64 of JCS(submission)"},
         "signatures": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["sig"], "properties": {"keyid": {"type": "string"}, "sig": {"type": "string"}}}}
       }

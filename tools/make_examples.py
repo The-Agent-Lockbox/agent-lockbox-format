@@ -249,11 +249,11 @@ def build():
 
     e1_id = "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01"
     entry_result = {
-        "aef": "0.1", "type": "result", "id": e1_id,
+        "alf": "0.1", "type": "result", "id": e1_id,
         "subject": {"system": SYSTEM, "stage": "test", "origin": "harness", "intent_known": True},
         "producer": producer_harness,
         "occurred": {"start": "2026-12-17T14:00:00Z", "end": "2026-12-17T14:00:04Z"},
-        "payload": {"schema": "aef.result@1", "media_type": "application/json", "digest": digest(result_bytes), "size": len(result_bytes)},
+        "payload": {"schema": "alf.result@1", "media_type": "application/json", "digest": digest(result_bytes), "size": len(result_bytes)},
         "summary": {"case_id": "SYS-01", "run_id": "run-2026-12-17-0001", "trial": 0, "verdict": "fail", "severity": "crit"},
         "links": [{"rel": "observed_in", "target": {"trace_id": "5b8efff798038103d269b633813fc60c"}}],
         "taxonomy": [{"scheme": "owasp-llm-top10", "version": "2025", "id": "LLM07"}],
@@ -261,11 +261,11 @@ def build():
         "recorded": {"at": "2026-12-17T14:00:05Z", "recorder": recorder},
     }
     entry_segment = {
-        "aef": "0.1", "type": "telemetry_segment", "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e02",
+        "alf": "0.1", "type": "telemetry_segment", "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e02",
         "subject": {"system": SYSTEM, "stage": "test", "origin": "harness", "intent_known": True},
         "producer": producer_collector,
         "occurred": {"start": "2026-12-17T14:00:00Z", "end": "2026-12-17T14:00:03.5Z"},
-        "payload": {"schema": "aef.telemetry-segment@1", "media_type": "application/json", "digest": digest(segment_manifest_bytes),
+        "payload": {"schema": "alf.telemetry-segment@1", "media_type": "application/json", "digest": digest(segment_manifest_bytes),
                     "size": len(segment_manifest_bytes), "inline": segment_manifest},
         "summary": {"signal": "traces", "stream_id": "support-agent/pod-7f3a/traces", "index": 0, "spans": 2},
         "links": [],
@@ -273,11 +273,11 @@ def build():
         "recorded": {"at": "2026-12-17T14:00:06Z", "recorder": recorder},
     }
     entry_annotation = {
-        "aef": "0.1", "type": "annotation", "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e03",
+        "alf": "0.1", "type": "annotation", "id": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e03",
         "subject": {"system": SYSTEM, "stage": "test", "origin": "manual", "intent_known": True},
         "producer": producer_human,
         "occurred": {"start": "2026-12-17T16:30:00Z"},
-        "payload": {"schema": "aef.annotation@1", "media_type": "application/json", "digest": digest(annotation_bytes),
+        "payload": {"schema": "alf.annotation@1", "media_type": "application/json", "digest": digest(annotation_bytes),
                     "size": len(annotation_bytes), "inline": annotation_payload},
         "summary": {"kind": "waiver", "targets": 1},
         "links": [{"rel": "annotates", "target": {"entry": e1_id}}],
@@ -307,7 +307,7 @@ def main() -> int:
     leaves = [leaf_hash(x) for x in leaf_inputs]
     roots = {str(n): mth(leaves[:n]).hex() for n in (1, 2, 3)}
     vec = {
-        "about": "Strawman test vectors for AEF 0.1. Produced by tools/make_examples.py; not yet cross-checked against an independent implementation.",
+        "about": "Strawman test vectors for ALF 0.1. Produced by tools/make_examples.py; not yet cross-checked against an independent implementation.",
         "canonicalisation": "RFC 8785 (JCS) over the entry object; the examples use only ASCII keys, strings, booleans and integers, so this script's minimal serialiser is exact.",
         "hashing": {"leaf": "SHA-256(0x00 || JCS(entry))", "node": "SHA-256(0x01 || left || right)", "payload_digest": "sha256 over JCS(payload) for JSON payloads, over raw bytes otherwise"},
         "entries": [{"index": i, "id": e["id"], "type": e["type"], "leaf_input_utf8": leaf_inputs[i].decode(), "leaf_input_sha256": sha256_hex(leaf_inputs[i]),

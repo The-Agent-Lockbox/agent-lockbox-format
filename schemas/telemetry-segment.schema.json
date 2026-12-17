@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/aef/0.1/telemetry-segment.schema.json",
-  "title": "aef.telemetry-segment@1 payload (strawman)",
+  "$id": "https://example.org/alf/0.1/telemetry-segment.schema.json",
+  "title": "alf.telemetry-segment@1 payload (strawman)",
   "description": "The manifest of a sealed batch of OpenTelemetry data. The manifest is small and holds no personal data, so it is carried inline in the entry. The data itself is the bytes named by `content`, held in the content store.",
   "type": "object",
   "additionalProperties": false,
