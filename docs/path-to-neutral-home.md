@@ -49,6 +49,6 @@ What the AAIF pages show (as of the read):
 | Venue | Fit | Notes |
 |---|---|---|
 | OpenTelemetry (CNCF) | Right for telemetry conventions only | GenAI semantic conventions now live in their own repository (v0.1.0, all areas Development) and a GenAI SIG meets weekly in public. A proposal process page was **not found**. The AAIF Observability charter names this group as the upstream route. |
-| OpenSSF | Reviewer and ally, not a host | AI/ML Security working group and the Baseline;. |
+| OpenSSF | Reviewer and ally, not a host | AI/ML Security working group and the Baseline. |
 | IETF | Possible later, for the receipts binding | SCITT (RFC 9942, RFC 9943) already covers transparent statements. An ALF profile could be written as a SCITT use case. |
 

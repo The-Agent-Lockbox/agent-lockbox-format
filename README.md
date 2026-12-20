@@ -33,7 +33,7 @@ It does **not** define evaluation methodology, scores, test content, taxonomies,
 | [`docs/telemetry-guide.md`](docs/telemetry-guide.md) | How to configure OpenTelemetry so ALF can locate agent behaviour to the trace, the span and the content |
 | [`docs/atif-analysis.md`](docs/atif-analysis.md) | Evidence table and recommendations on accommodating ATIF |
 | [`docs/reference-implementation.md`](docs/reference-implementation.md) | Description of the proposed open source reference implementation, and milestones |
-| [`docs/path-to-neutral-home.md`](docs/path-to-neutral-home.md) | Where this could be hosted (AAIF first, FINOS second), process, and what is unknown |
+| [`docs/path-to-neutral-home.md`](docs/path-to-neutral-home.md) | Early thoughts on neutral foundations that could host this (AAIF, FINOS), their processes, and what is unknown |
 | [`schemas/`](schemas) | JSON Schemas (draft 2020-12): entry, result, telemetry segment, artifact, annotation |
 | [`examples/`](examples) | A result entry, a telemetry segment entry with its OTLP bytes, an annotation entry |
 | [`test-vectors/ledger-small.json`](test-vectors/ledger-small.json) | Canonical bytes, leaf hashes, roots, an inclusion proof and a consistency proof for the three examples |
