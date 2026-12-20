@@ -1,16 +1,16 @@
 # Path to a neutral home
 
-Research read on 17 December 2026 from public pages of AAIF, FINOS, the Community Specification repository, OpenTelemetry and others. Process details change and several were not found; confirm with each foundation's staff before acting. Items marked **not found** were looked for and not located.
+Some early thoughts on where this effort ultimately belongs. Below represents current thinking as of December, 2026. It is subject to change. 
 
-## Recommendation
+## Recommendations for neutral 3rd party homes, eg. "foundations"
 
-1. **Primary: the Agentic AI Foundation (AAIF, Linux Foundation), proposed as a Sandbox project that contains the specification, a conformance suite and the reference implementation.** It has working groups for exactly this territory, a published proposal process, and membership is not required to propose.
+1. **Agentic AI Foundation (AAIF, Linux Foundation), proposed as a Sandbox project that contains the specification, a conformance suite and the reference implementation.** It has working groups for exactly this territory, a published proposal process, and membership is not required to propose.
 2. **Engage before proposing.** Join the Attestation & Evidence working group and the Observability & Traceability working group, present the strawman, and find Technical Committee supporters (the process needs at least four TC acknowledgments before a vote).
-3. **Secondary: FINOS**, as a financial-services profile or a co-sponsor, only if a FINOS member sponsors it (only members may propose projects). Do not dual-submit the core.
+3. **FINOS**, as a financial-services profile or a co-sponsor, only if a FINOS member sponsors it (only members may propose projects).
 4. **Take only telemetry-level proposals to OpenTelemetry** (for example additions to the GenAI evaluation event). OpenTelemetry is the right place for field conventions and the wrong place for evidence storage or attestation semantics.
-5. **Keep Every Eval Ever as a partner**, not a parent: contribute upstream where gaps are small, interoperate for the rest.
+5. **Every Eval Ever is a potential partner.** Contribute upstream where gaps are small, interoperate for the rest.
 
-## Why AAIF first
+## AAIF Details
 
 What the AAIF pages show (as of the read):
 
@@ -34,7 +34,7 @@ What the AAIF pages show (as of the read):
 
 **Not found:** AAIF's position on the licence for a specification-only project; its DCO or CLA policy; membership fees and the rights of each tier; board and TC member names (pages rendered empty); typical lead times beyond the timers above; the full text of the proposal form. These need a conversation with AAIF staff (`support@aaif.io` is listed as the contact; there is also an AAIF Discord).
 
-## FINOS as a possible second venue
+## FINOS Details
 
 - **Stages:** Forming (optional, members only), Labs (default for new software), Incubating, Graduated, Archived. A 2026 update aligns the lifecycle with the CNCF model.
 - **Who may propose:** only FINOS members may propose new software projects, standards projects or special interest groups. Non-members can have a member sponsor them as a maintainer. Membership fees are in the Participation Agreement, which was not read.
@@ -42,26 +42,13 @@ What the AAIF pages show (as of the read):
 - **IP:** software under Apache-2.0 with a NOTICE file; DCO by default. **Standards projects use the Community Specification License 1.0** (a Joint Development Foundation text; the LF's own CSL page returned 404) and every participant signs the Community Specification Contributor License Agreement. Contributors can file a patent exclusion notice within 45 days of a contribution. Software inside a standards project must be Apache-2.0 unless the Board agrees otherwise. FINOS maintains a standards-project blueprint repository derived from the Community Specification template.
 - **Labs requirements:** a clear financial-services use case, an automated build and release pipeline, and OpenSSF Open Source Project Security Baseline level 1.
 - **AI work already there:** an AI Governance Framework, a "governance as code" pipeline that ends in "observe and prove", Open EAGO (a specification for multi-agent governance and orchestration), a Common Controls for AI Services effort, and a new AI evaluation section (3 November 2026). Agent security and evaluation working groups: **not confirmed**.
-- **Fit:** strongest for a financial-services profile of ALF (evidence for regulated deployments). Weaker as the home of the generic standard, because of the financial-services framing and the membership requirement.
+- **Fit:** strongest for a financial-services profile of ALF (evidence for regulated deployments).
 
 ## Other venues
 
 | Venue | Fit | Notes |
 |---|---|---|
 | OpenTelemetry (CNCF) | Right for telemetry conventions only | GenAI semantic conventions now live in their own repository (v0.1.0, all areas Development) and a GenAI SIG meets weekly in public. A proposal process page was **not found**. The AAIF Observability charter names this group as the upstream route. |
-| LF Decentralized Trust | Weak | Focus on ledgers, identity, interoperability, cryptography. Would only matter for identity and credential questions (OQ-5). |
-| OpenSSF | Reviewer and ally, not a host | AI/ML Security working group and the Baseline; process for hosting a project **not found**. |
+| OpenSSF | Reviewer and ally, not a host | AI/ML Security working group and the Baseline;. |
 | IETF | Possible later, for the receipts binding | SCITT (RFC 9942, RFC 9943) already covers transparent statements. An ALF profile could be written as a SCITT use case. |
 
-## Steps, in order
-
-1. **Settle the project's legal and governance footing:** willingness to transfer the project name, trademarks and repository; who the initial maintainers are (the Sandbox criteria need at least one actively committing maintainer, and Growth needs people from a second organization).
-2. **Build M0 and M1** (see `reference-implementation.md`): enough working software for a credible Sandbox proposal.
-3. **Run the strawman past people before filing:** the AAIF working groups, the Every Eval Ever maintainers (their open issues on agentic trajectories and multi-agent runs overlap), and two or three prospective users (an auditor, a bank, an agent vendor). Record what changes.
-4. **Find a second organization** willing to be named as an adopter or committer. This is the longest lead item and is required for Growth.
-5. **File the AAIF proposal** (about two pages: thesis, adopters, governance, maintainers).
-6. **In parallel, at low cost:** open an OpenTelemetry GenAI discussion about evaluation-event gaps (OQ-11), and a conversation with Every Eval Ever about timestamp format, checksum scope and judge metadata.
-
-## What this note cannot tell you
-
-Whether AAIF's Technical Committee will see an evidence format as in scope, how long a decision takes in practice, and what AAIF requires for a specification's licence and patent policy. The people who can answer those are the working group chairs and AAIF staff, and the first conversation should be with them, before any proposal.
