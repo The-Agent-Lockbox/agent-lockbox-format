@@ -188,6 +188,7 @@ code{font-family:var(--mono);font-size:.88em}
   <p>The report identifies the keys the verifier trusted and lists the checks it ran or could not perform. A skipped check cannot count as a pass. Even a passing report leaves open whether the evidence is complete or the agent is secure.</p>
   <p>How precisely a test result can be located in a trace depends on how the agent’s telemetry is configured. With trace context propagation, ALF finds the trace from the test run. With GenAI instrumentation that records response IDs, it finds the exact model or tool call. With content capture, it can also show that the recorded reply matches the one the evaluator judged. A telemetry guide in the repository lists the settings for each level.</p>
   <p>Telemetry is optional. Teams that only run evals and red-teaming scripts, without access to the agent’s traces, can store their results and the harness’s own logs as complete, verifiable evidence. If they also send trace context and record response IDs, whoever holds the agent’s telemetry can later locate each finding in it.</p>
+  <p>A report also says where a result was located: in telemetry, in a transcript, or both. A transcript is the harness’s own account of the run, so a location found only there is self-reported. A worked example in the repository imports one real Harbor trial. It keeps Harbor’s output unchanged, turns the verifier’s reward into a pass under a recorded rule, and links the result to the exact ATIF step whose reply the verifier graded, matched by digest.</p>
 </section>
 
 <section>
@@ -245,7 +246,7 @@ code{font-family:var(--mono);font-size:.88em}
 
 <footer>
   <p><strong>What would stop you from using ALF?</strong> If a requirement looks impossible to implement, please point us to it. We’d also like to hear where an existing standard already covers the work or why an auditor or regulator might reject the evidence.</p>
-  <p>Konsenso initiated the project. The repository includes the specification and mapping annex, JSON Schemas, examples, test vectors, a telemetry configuration guide, an implementation plan and a note on moving the project to a neutral foundation.</p><p>Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending).</p>
+  <p>Konsenso initiated the project. The repository includes the specification and mapping annex, JSON Schemas, examples (including a Harbor worked example), test vectors, a telemetry configuration guide, an implementation plan and a note on moving the project to a neutral foundation.</p><p>Copyright © 2026 Konsenso. Agent Lockbox is a trademark of Konsenso (registration pending).</p>
 </footer>
 
 </main>
