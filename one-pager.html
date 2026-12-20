@@ -187,6 +187,7 @@ code{font-family:var(--mono);font-size:.88em}
   </div>
   <p>The report identifies the keys the verifier trusted and lists the checks it ran or could not perform. A skipped check cannot count as a pass. Even a passing report leaves open whether the evidence is complete or the agent is secure.</p>
   <p>How precisely a test result can be located in a trace depends on how the agent’s telemetry is configured. With trace context propagation, ALF finds the trace from the test run. With GenAI instrumentation that records response IDs, it finds the exact model or tool call. With content capture, it can also show that the recorded reply matches the one the evaluator judged. A telemetry guide in the repository lists the settings for each level.</p>
+  <p>Telemetry is optional. Teams that only run evals and red-teaming scripts, without access to the agent’s traces, can store their results and the harness’s own logs as complete, verifiable evidence. If they also send trace context and record response IDs, whoever holds the agent’s telemetry can later locate each finding in it.</p>
 </section>
 
 <section>

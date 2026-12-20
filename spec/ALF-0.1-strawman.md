@@ -235,13 +235,16 @@ One case, one trial, one verdict. Main parts:
 
 `case.digest` is what makes "tested against exactly this version of the test" part of the tamper-evident record. It is the SHA-256 of the case definition's canonical form, defined by the producer's tool and recorded with the tool name and version.
 
-**Transcripts.** An agentic result SHOULD say where the record of what the agent did can be found, in one of three ways. ALF prefers none of them over the others and never requires ATIF.
+**Transcripts.** An agentic result SHOULD say where the record of what the agent did can be found, in one of four ways. ALF prefers none of them over the others and never requires ATIF.
 
 1. **OpenTelemetry traces.** An `observed_in` link (4.6) to the traces the run produced, sealed in telemetry segments (6.2). This is the path for teams that have only OpenTelemetry, with or without the GenAI semantic conventions, and it needs no change to the agent (6.2, *OpenTelemetry-only deployments*).
 2. **An ATIF transcript**, in `interaction.transcript`, where the harness already writes one. ATIF describes steps, content, tool actions with their outputs and effects, approvals, lineage between agents and metrics, and Every Eval Ever's 0.4.0 proposal uses it for transcripts too; ALF does not define a trajectory model of its own. `transcript.format` takes a registered value and `transcript.schema_version` records the producer's exact version string (for example `ATIF-v1.8` or `ATIF-v2.0`).
 3. **Inline `messages`**, for single-turn and multi-turn chats only.
+4. **The harness's native log**, kept byte for byte as an `artifact` (6.3) and linked with `derived_from`: an Inspect `.eval` file, a garak `report.jsonl` or a similar record of what was sent and what came back.
 
 A result may use more than one; for example, an ATIF transcript and the OpenTelemetry traces of the same run, linked so each can be checked against the other.
+
+**Results without telemetry.** Telemetry is never required. A ledger of results with the harness's own logs as artifacts is a complete, valid body of evidence, verifiable at every conformance level (3.3). It is a black-box account: what the agent said and did as seen from outside, which is often more independent of the agent's operator than the operator's own telemetry. What it cannot show is what happened inside the agent. Producers without telemetry access SHOULD still send W3C Trace Context with each request and record `response_id` and `response_digest` (4.6), so that whoever does hold the agent's telemetry can later locate the exact trace or span. `docs/evidence-without-telemetry.md` is the practical guide.
 
 | `format` | Media type | Document |
 |---|---|---|
@@ -371,7 +374,7 @@ A verifier takes a ledger or a bundle plus **trust inputs it chooses**: recorder
 | V9 | **Summary**: each `summary` agrees with its payload where the payload is readable. | Payload |
 | V10 | **Independence**: subject, producer and recorder operator names compared (3.2); self-attested entries labelled. | Entries |
 | V11 | **Derivation**: only `native` evidence counts as a source. Evidence that traces back, through `derivation` links, to the same first-hand source is one observation, however many renderings exist; `unknown` evidence is reported as uncorroborated. A segment whose bytes carry a registered conversion fingerprint but which is declared `native` is reported `derivation_mismatch`. A conversion whose source is missing is reported, not rejected. | Entries, manifests, segment bytes |
-| V12 | **Location precision**: for each result with `observed_in` links, report whether the evidence was located to a span (basis `response_id` or `content_digest`, confirmed against the sealed span), to a trace, only to a time window, or not at all (`unresolved`), and the telemetry readiness level (T0 to T3) that implies. A link that names a span on a weaker basis is reported at the weaker precision. | Entries, segments, payloads |
+| V12 | **Location precision**: for each result with `observed_in` links, report whether the evidence was located to a span (basis `response_id` or `content_digest`, confirmed against the sealed span), to a trace, only to a time window, or not at all, and the telemetry readiness level (T0 to T3) that implies. A link that names a span on a weaker basis is reported at the weaker precision. Unresolved links are reported with their reason: `telemetry not held` (the recorder has no telemetry for that system), or `not found` (telemetry is held but the trace is missing, for example sampled out). A result with no telemetry link is reported as `results only`, which is not a failure. | Entries, segments, payloads |
 
 The verifier outputs a **report** (JSON, schema to be defined) with five parts: `verified` (what was checked and passed), `failures`, `not_checked` (what could not be checked, with the reason), `assumptions` (every trust input used) and `limits` (fixed text: ALF does not show the agent is secure or the evidence complete; operator names are assertions unless keys are bound; only these cases were run). **A verification never reports success by omission.** The report states the highest level (3.3) it established.
 

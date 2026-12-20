@@ -1,6 +1,6 @@
 # Configuring telemetry for the Agent Lockbox Format
 
-For teams that run AI agents and want test results (evals, red-teaming, behavioural tests) tied to the exact place in their OpenTelemetry traces where the agent acted. Normative text is in the specification, section 4.6 (link bases), section 6.2 (*OpenTelemetry-only deployments* and *Telemetry readiness*) and section 9 (check V12). This guide is the practical version.
+For teams that run AI agents and want test results (evals, red-teaming, behavioural tests) tied to the exact place in their OpenTelemetry traces where the agent acted. Normative text is in the specification, section 4.6 (link bases), section 6.2 (*OpenTelemetry-only deployments* and *Telemetry readiness*) and section 9 (check V12). This guide is the practical version. If you have no access to the agent's telemetry at all, see `docs/evidence-without-telemetry.md`.
 
 ALF does not change your agents. How precisely it can locate behaviour depends on how your telemetry is configured. Most of what follows is configuration you may already have, or one setting away.
 
