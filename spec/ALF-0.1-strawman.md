@@ -323,7 +323,7 @@ Entries are never edited. A human review, a **waiver** (which MUST have an expir
 
 The ledger is an append-only Merkle tree with the hashing of RFC 9162 section 2.1 (SHA-256): leaf hash `SHA-256(0x00 || leaf_input)`, node hash `SHA-256(0x01 || left || right)`, and the usual split at the largest power of two below the tree size. The leaf at index *i* is entry *i*; the index is the entry's position and is not stored in the entry. RFC 9162 is Experimental, but its tree is the construction of RFC 6962 (my recollection, not re-checked) and is the basis of the `RFC9162_SHA256` receipts of RFC 9942 (COSE Receipts), so the mathematics is stable; ALF uses the tree and its proofs and not CT's wire protocol.
 
-(The Konsenso prototype uses a simpler linear hash chain. A tree adds inclusion proofs of logarithmic size and consistency proofs, which let a third party check one entry or an append-only claim without replaying the whole ledger.)
+(Compared with a simple linear hash chain, a tree adds inclusion proofs of logarithmic size and consistency proofs, which let a third party check one entry or an append-only claim without replaying the whole ledger.)
 
 ### 7.2 Admission
 
@@ -432,7 +432,7 @@ Evidence about agents routinely contains users' words and business data. The des
 | OQ-4 | Canonical form: JCS, or deterministic CBOR. | JCS keeps entries human-readable. CBOR fits COSE and binary content. |
 | OQ-5 | Identity and key binding: how does a verifier learn which keys belong to which organization? | Candidates: X.509, Sigstore identity, DIDs, a key registry kept in the ledger itself. Likely a separate companion spec. |
 | OQ-6 | Telemetry granularity and selective disclosure. | Per-segment sealing means proving one span needs the segment. An intra-segment Merkle tree would allow single-span proofs. |
-| OQ-7 | Cross-entry matching of redacted values (keyed pre-redaction digests). | From the Konsenso stage-and-origin design note. |
+| OQ-7 | Cross-entry matching of redacted values (keyed pre-redaction digests). | A digest computed with a key before redaction would let the same value be matched across entries without being kept. |
 | OQ-8 | One ledger per tenant, per agent, or per agent and stage; cross-ledger anchoring. | |
 | OQ-9 | Where does evaluation methodology live? | AAIF's Observability charter treats it as out of scope. ALF records evaluator identity and configuration but defines no method. |
 | OQ-10 | Aggregate results (benchmark summaries such as EEE aggregate records): a `result` kind, or only an artifact? | Currently artifact plus normalized per-sample results. |
@@ -456,4 +456,3 @@ Informative. Status as read on 17 December 2026 unless noted. Items marked * wer
 - Agent Trajectory Interchange Format (ATIF): v2.0 specification (Final, 18 December 2026), https://atif.harborframework.com/spec/v2.0; v1 RFC 0001 (v1.0 to v1.8) in the Harbor repository; JSON Schemas with `$id` under https://atif.dev/schema/v2.0/. Apache-2.0. Read 20 December 2026; see `docs/atif-analysis.md`.
 - Harbor framework trial result and verifier models, and the `harbor-atif2otel` converter (Apache-2.0).*
 - NIST OSCAL v1.2.3, Assessment Results model.*
-- Konsenso prototype: evidence ledger, attestation statement, stage-and-origin design note (internal).

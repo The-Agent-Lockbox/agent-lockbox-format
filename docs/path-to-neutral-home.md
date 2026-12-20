@@ -55,7 +55,7 @@ What the AAIF pages show (as of the read):
 
 ## Steps, in order
 
-1. **Settle with Konsenso counsel:** the IP position of any code from the private prototype; willingness to transfer the project name, trademarks and repository; who the initial maintainers are (the Sandbox criteria need at least one actively committing maintainer, and Growth needs people from a second organization).
+1. **Settle the project's legal and governance footing:** willingness to transfer the project name, trademarks and repository; who the initial maintainers are (the Sandbox criteria need at least one actively committing maintainer, and Growth needs people from a second organization).
 2. **Build M0 and M1** (see `reference-implementation.md`): enough working software for a credible Sandbox proposal.
 3. **Run the strawman past people before filing:** the AAIF working groups, the Every Eval Ever maintainers (their open issues on agentic trajectories and multi-agent runs overlap), and two or three prospective users (an auditor, a bank, an agent vendor). Record what changes.
 4. **Find a second organization** willing to be named as an adopter or committer. This is the longest lead item and is required for Growth.

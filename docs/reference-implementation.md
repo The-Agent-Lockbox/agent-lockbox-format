@@ -12,9 +12,8 @@ Principles:
 
 1. **Spec first.** If the code and the specification disagree, one of them is a bug and the specification wins. Every normative sentence gets a test.
 2. **Lossless in, verifiable out.** Adapters keep the original and normalize a copy (annex A).
-3. **Open core stays complete.** Nothing needed to record, verify, bundle or export evidence is withheld for a commercial tier (section 9).
-4. **Conformance by vectors, not by language.** The suite is data, so a Go, Rust or TypeScript implementation can prove itself without touching ours.
-5. **Reuse, do not reinvent.** Witnessing, timestamping, signing and OTLP transport already have mature open source. Use them.
+3. **Conformance by vectors, not by language.** The suite is data, so a Go, Rust or TypeScript implementation can prove itself without touching ours.
+4. **Reuse, do not reinvent.** Witnessing, timestamping, signing and OTLP transport already have mature open source. Use them.
 
 ## 2. Components
 
@@ -24,7 +23,7 @@ Principles:
 | **`alf-store`** | Ledger and content-store backends behind two small interfaces: a **file** backend (a directory, no services), **SQLite**, and **PostgreSQL**; an S3-compatible content store | Python; `psycopg` for Postgres | M |
 | **`alf` CLI** | `init`, `append`, `verify`, `checkpoint`, `proof`, `bundle create` and `verify`, `import <adapter>`, `export <format>`, `seal-otlp`, `keys generate` | Python | S |
 | **`alf-ledgerd`** | The HTTP recorder service of spec section 11: admission, sequencing, checkpoint publication, proofs, content endpoints. A single writer per ledger. | Python ASGI app on `alf-store` | M |
-| **`alf-adapters`** | Importers, each emitting an artifact plus derived results. Priority order: Inspect `.eval`; Every Eval Ever (both directions); garak `report.jsonl`; Konsenso v0 ledger; Braintrust export; promptfoo and PyRIT once their formats are read | Python plugins (entry points) | M, then S each |
+| **`alf-adapters`** | Importers, each emitting an artifact plus derived results. Priority order: Inspect `.eval`; Every Eval Ever (both directions); garak `report.jsonl`; Braintrust export; promptfoo and PyRIT once their formats are read | Python plugins (entry points) | M, then S each |
 | **`alf-otlp`** | Sealing of OpenTelemetry data (and ATIF events streams) into segments, with derivation defaults, instrumentation scopes and conversion-fingerprint checks (section 4) | Python first; a Go Collector exporter later | M, then M |
 | **`alf-export`** | EEE export; OSCAL Assessment Results export (experimental); `gen_ai.evaluation.result` write-back | Python | M |
 | **`alf-conform`** | The conformance suite: JSON vectors for canonicalization, leaf and root hashes, proofs, checkpoints, signatures, bundles, tamper cases, plus a runner that drives any implementation's `verify` CLI | Data plus a small runner | M |
@@ -77,8 +76,8 @@ Many teams will have OpenTelemetry and nothing else, with or without the GenAI s
    ```
 
 2. **Say which stage each pipeline is.** If the resource attributes carry `deployment.environment.name`, nothing to do. Otherwise one setting per sealer pipeline (`stage: production`), recorded as `stage_basis: configured`.
-3. **Link test results to traces.** The reference harness adapters (and `konsenso-oss-cli`'s HTTP target, when ported) generate a W3C `traceparent` for every request to the agent and write the trace id into the result's `observed_in` link with `basis: propagated`. OpenTelemetry-instrumented HTTP services extract that header by default, so the agent's spans join the harness's trace with no code change. When the agent cannot propagate, the adapter falls back to a shared conversation id or a time window and records that basis.
-4. **Check telemetry readiness.** `alf otel-check` reads a sample of sealed segments and reports the readiness level each pipeline reaches (spec 6.2, T0 to T3) and why: propagation seen or not, `gen_ai.response.id` present or not, content capture mode, sampling, attributes truncated or missing. It tells operators what to change for more precise location, pointing to `docs/telemetry-guide.md`, and it runs on data they already send, with no agent change. (This is the "open telemetry check" in the Konsenso prototype's backlog.)
+3. **Link test results to traces.** The reference harness adapters generate a W3C `traceparent` for every request to the agent and write the trace id into the result's `observed_in` link with `basis: propagated`. OpenTelemetry-instrumented HTTP services extract that header by default, so the agent's spans join the harness's trace with no code change. When the agent cannot propagate, the adapter falls back to a shared conversation id or a time window and records that basis.
+4. **Check telemetry readiness.** `alf otel-check` reads a sample of sealed segments and reports the readiness level each pipeline reaches (spec 6.2, T0 to T3) and why: propagation seen or not, `gen_ai.response.id` present or not, content capture mode, sampling, attributes truncated or missing. It tells operators what to change for more precise location, pointing to `docs/telemetry-guide.md`, and it runs on data they already send, with no agent change.
 5. **Capture what locates the reply.** The reference harness adapters record the provider response id when the target exposes it, and a SHA-256 of every judged reply, so results can be linked to the exact span (basis `response_id` or `content_digest`) wherever the agent's telemetry allows.
 6. **Nothing else is required.** No ATIF, no GenAI conventions, no SDK change. Without the GenAI conventions ALF still seals, links and verifies; it just derives less about agent structure.
 
@@ -120,12 +119,12 @@ Producer, recorder and (if the user runs one) witness keys are Ed25519, generate
 | | Contents | Exit criteria |
 |---|---|---|
 | **M0** | `alf-core`, file backend, CLI (`append`, `verify`, `checkpoint`, `proof`), schemas, the vectors in `test-vectors/` extended to signatures and checkpoints | All spec section 9 steps V1 to V5 pass the tamper matrix on the file backend. Vectors checked against an independent implementation. |
-| **M1** | Adapters for Inspect, EEE, garak and the Konsenso v0 ledger; bundles; `seal-otlp` (phase 0); EEE export | A real Inspect run and a real garak run round-trip into a ledger and a bundle that verifies offline on a clean machine. **The project is proposal-ready.** |
+| **M1** | Adapters for Inspect, EEE and garak; bundles; `seal-otlp` (phase 0); EEE export | A real Inspect run and a real garak run round-trip into a ledger and a bundle that verifies offline on a clean machine. **The project is proposal-ready.** |
 | **M2** | `alf-ledgerd` and PostgreSQL; `alf-otlp` live receiver; demo compose file | A demo agent's traces and test results are sealed, linked, and verifiable end to end. Throughput and latency measured and published. |
 | **M3** | Witness policy verification; RFC 3161 timestamps; OSCAL export; `gen_ai.evaluation.result` write-back; verification report schema | L3 achieved in the demo with a third-party witness. |
 | **M4** | Conformance suite 1.0 candidate; a second implementation (Go is the natural choice because the witness and tile-log ecosystem is Go); Collector exporter | Two implementations pass the same suite. |
 
-M0 and M1 are small enough to finish before a foundation proposal is opened; M2 to M4 are what the first twelve months in a foundation would fund. AAIF Sandbox projects must apply for Growth within twelve months of admission and need documented production use at two unaffiliated organizations and committers from two organizations. A realistic plan needs a design partner or adopter outside Konsenso by then.
+M0 and M1 are small enough to finish before a foundation proposal is opened; M2 to M4 are what the first twelve months in a foundation would fund. AAIF Sandbox projects must apply for Growth within twelve months of admission and need documented production use at two unaffiliated organizations and committers from two organizations. A realistic plan needs a design partner or adopter from a second organization by then.
 
 ## 9. Risks and unknowns
 
@@ -133,5 +132,4 @@ M0 and M1 are small enough to finish before a foundation proposal is opened; M2 
 - **Complexity of the Merkle and witness machinery** against a plain hash chain. If implementers balk, L1 could be defined over a linear chain and trees reserved for L3. Decide after M0 feedback.
 - **Python at volume.** Fine for results and for phase 0 and 1 sealing; the Collector exporter in Go exists because of this.
 - **Key and identity binding** (OQ-5) is unsolved; without it, independence claims rest on asserted operator names.
-- **IP and licence position** of any code taken from the private prototype is not yet decided by Konsenso.
 - **Foundation process details** (spec licence, CLA or DCO, how a specification-only or specification-led project is hosted) were not found and need a conversation with foundation staff.

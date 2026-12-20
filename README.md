@@ -27,7 +27,7 @@ It does **not** define evaluation methodology, scores, test content, taxonomies,
 | File | What it is |
 |---|---|
 | [`spec/ALF-0.1-strawman.md`](spec/ALF-0.1-strawman.md) | The specification, with open questions in section 15 |
-| [`spec/annex-mappings.md`](spec/annex-mappings.md) | Mappings to Every Eval Ever, OSCAL, OpenTelemetry, OpenInference, Inspect, garak, Braintrust, ATIF and Harbor, and the Konsenso prototype ledger |
+| [`spec/annex-mappings.md`](spec/annex-mappings.md) | Mappings to Every Eval Ever, OSCAL, OpenTelemetry, OpenInference, Inspect, garak, Braintrust, ATIF and Harbor |
 | [`examples/alf-harbor-example/`](examples/alf-harbor-example) | A worked import of one real Harbor trial: from a verdict to the ATIF step that was graded |
 | [`docs/evidence-without-telemetry.md`](docs/evidence-without-telemetry.md) | Storing evidence from evals and red-teaming when you have no access to the agent's traces |
 | [`docs/telemetry-guide.md`](docs/telemetry-guide.md) | How to configure OpenTelemetry so ALF can locate agent behaviour to the trace, the span and the content |

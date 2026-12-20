@@ -14,7 +14,7 @@ EEE is the closest existing work and is community-governed. ALF should reuse its
 
 - Both EEE schemas set `additionalProperties: false` at the top level. The sanctioned free-form slot, `additional_details`, accepts only string values. Extending EEE with agent-test semantics therefore needs upstream schema changes.
 - EEE has no integrity or provenance beyond a file or sample checksum (`sha256` or `md5`, with no statement of exactly which bytes are hashed). Timestamps have no enforced format (`retrieved_timestamp` is described as epoch but typed as an unconstrained string; EEE issue 237). `evaluation_id` is built from benchmark, model and a timestamp, and is not content-addressed.
-- Version 0.4.0 moves transcripts out of sample rows into a separate traces file in the ATIF trajectory format (ATIF v1.0 to v1.8 when read), and drops `is_correct`. ALF makes the same choice for agentic transcripts (specification 6.1; section H below), so an EEE 0.4.0 trace and an ALF transcript can be the same stored file.
+- Version 0.4.0 moves transcripts out of sample rows into a separate traces file in the ATIF trajectory format (ATIF v1.0 to v1.8 when read), and drops `is_correct`. ALF makes the same choice for agentic transcripts (specification 6.1; section G below), so an EEE 0.4.0 trace and an ALF transcript can be the same stored file.
 
 **Recommendation:** (1) store unmodified EEE files as `artifact` entries (`native_format: every-eval-ever.eval 0.3.0`, and the samples and traces files likewise); (2) provide converters EEE to `alf.result` and back, and keep a `crosswalk` of EEE identifiers in each result; (3) take the small gaps upstream as EEE proposals (a defined timestamp format, a precise statement of what the checksum covers, a typed judge block, which is EEE issue 324); (4) do not ask EEE to take on stage, origin, attack semantics or integrity, which belong to evidence storage and not to benchmark reporting.
 
@@ -128,38 +128,30 @@ OpenInference's own export to OTel GenAI conventions is experimental and lossy i
 | **NVIDIA garak** | `garak.<uuid>.report.jsonl`; each line has `entry_type`: `attempt` (uuid, status 0, 1 or 2), `eval` (per probe-detector pair, with pass counts and confidence intervals), `digest` (technique and intent matrix) | One `result` (kind `red_team`) per attempt with its probe as `attack.technique`. **Invert**: garak's "hit" is a successful attack, which ALF records as `fail`. `eval` and `digest` lines stay in the artifact; `eval` figures MAY go to `outcome.uncertainty`. | Medium. A start-run line was not confirmed. No schema version in the report. |
 | **Braintrust** | Rows over a REST API (`projects/logs`, `experiments`, `datasets`); fields `input`, `output`, `expected`, `metadata`, `metrics`, `scores` (0 to 1), `tags`, `span_attributes.type`, `span_id`, `root_span_id`, `error`; export through the API, BTQL, or `bt sync` (NDJSON) | Export file kept as artifact. Logs are traces in a proprietary shape: adapters MAY translate to OTLP segments (and record that they did), or extract `result` entries from experiment rows. `scores.<name>` to `outcome.score`; `root_span_id` to a link. | Low to medium. Row schema pages were not read. |
 | **promptfoo** | JSON and JSONL results; red-team plugins and strategies | **Not mapped.** The output format was not confirmed from the pages read. | Unknown |
-| **Microsoft PyRIT** | SQLite or Azure SQL memory: conversation pieces, scores, attack results | **Not mapped.** Field names were not read. (The konsenso-oss-cli importer reads PyRIT *seed datasets*, which is a different thing.) | Unknown |
+| **Microsoft PyRIT** | SQLite or Azure SQL memory: conversation pieces, scores, attack results | **Not mapped.** Field names were not read. | Unknown |
 | **DeepTeam, DeepEval, Langfuse, Phoenix** | Not researched | Not mapped. EEE already has a DeepEval converter. | Unknown |
 
-## F. Konsenso prototype ledger (v0) migration
+## F. in-toto and SCITT
 
-The prototype and `konsenso-oss-cli` write a JSONL file in which each record's hash is `sha256(prev_hash + json.dumps(record, sort_keys=True))`, starting from 64 zeros. It does not use JCS, and records have no stage or origin. Migration is a one-way import:
+ALF entries are not in-toto statements, but a set of entries is a natural **subject** for one: an in-toto Statement v1 whose subjects are agent build digests and whose predicate summarizes a run. A predicate type for agent assessments would go through in-toto's predicate-proposal process (a pull request using the ITE-9 template, discussed at the monthly community meeting). That is a companion specification, not part of ALF 0.1. SCITT is covered in the main specification, section 7.7.
 
-- Each v0 record becomes one `result` entry: `probe_id` to `case.id`, `probe_hash` to `case.digest`, `run_id` to `run.id`, `verdict` (`pass`, `fail`, `error`) to `outcome.verdict`, `scorer` and `rationale` to `evaluator` and `outcome.rationale`, `actor` to `run.initiated_by`, `tool_calls` and `reconciliation` to `observations`, `target` to `subject.system.id`, `severity` and `category` to `case`.
-- Stage and origin are not recorded in v0: import as `stage: unknown`, `origin: harness` only where the producer is known to be the harness, else `unknown`.
-- The v0 chain head hash is stored in an `artifact` entry (the original file kept whole) so the old chain remains verifiable against the old verifier.
-
-## G. in-toto and SCITT
-
-ALF entries are not in-toto statements, but a set of entries is a natural **subject** for one: an in-toto Statement v1 whose subjects are agent build digests and whose predicate summarizes a run (the prototype's attestation is of this shape, signed with DSSE). A predicate type for agent assessments would go through in-toto's predicate-proposal process (a pull request using the ITE-9 template, discussed at the monthly community meeting). That is a companion specification, not part of ALF 0.1. SCITT is covered in the main specification, section 7.7.
-
-## H. ATIF (Agent Trajectory Interchange Format) and Harbor
+## G. ATIF (Agent Trajectory Interchange Format) and Harbor
 
 Sources, read 20 December 2026: the ATIF v2.0 specification (https://atif.harborframework.com/spec/v2.0, read in full), the ATIF v1 RFC 0001 and Pydantic models in the Harbor repository, ATIF's OpenTelemetry guide and canonical actions catalog, the ATIF JSON Schemas, Harbor's trial and verifier result models, and the `harbor-atif2otel` source. Both projects are Apache-2.0. The evidence table and reasoning are in `docs/atif-analysis.md`.
 
-### H.1 Role
+### G.1 Role
 
 ATIF is ALF's transcript format for agentic runs (specification 6.1). ATIF files are stored unmodified as `artifact` entries (with members for media and blobs), live ATIF events streams can be sealed as `telemetry_segment` entries (`signal: agent_events`), and ALF `result` entries point into them with fragment links (4.6). ATIF carries no verdicts, no stage or origin, and no integrity beyond blob digests; those come from ALF.
 
 A worked import of one real Harbor trial, with the captured files, the ALF entries it produces and tests, is in `examples/alf-harbor-example/`.
 
-### H.2 Versions
+### G.2 Versions
 
 - ATIF v1.0 to v1.8: one JSON object per run (`trajectory.json`); v1.8 is the final v1 release. v2.0 (Final, 18 December 2026): NDJSON, with an events document (`.atif-e.jsonl`, append-only, written live) and a trajectories document (`.atif.jsonl`, consolidated), plus an archive (`.atif.tar.zst`).
 - Harbor writes v1 and v2 side by side until 31 March 2027 and defaults to v2 from 1 April 2027; v1 files stay readable with no end date.
 - **Policy:** store whatever the producer wrote. A conversion between majors (the ATIF SDK's `upgrade_v1` and `downgrade_to_v1`, or `atif convert`) is a separate artifact with `derivation: converted`, never a replacement. Record the exact `schema_version` in `interaction.transcript.schema_version` and `native_format.version`.
 
-### H.3 ATIF fields to ALF
+### G.3 ATIF fields to ALF
 
 | ATIF | ALF | Notes |
 |---|---|---|
@@ -176,7 +168,7 @@ A worked import of one real Harbor trial, with the captured files, the ALF entri
 | Extension records, for example verifier verdicts under an evaluation namespace | `result` entries | ATIF names `com.harborframework.evaluation` but does not define it; adapters MAY read such records into results and record the namespace in `crosswalk`. |
 | Timestamps: RFC 3339 with any offset | RFC 3339 UTC with `Z` | Adapters normalise for ALF fields; the original stays in the artifact. |
 
-### H.4 Harbor trial results to ALF
+### G.4 Harbor trial results to ALF
 
 Harbor's `TrialResult` (`result.json`, `schema_version` 1) and verifier output. Trial naming and the format of `task_checksum` were not confirmed from source.
 
@@ -193,7 +185,7 @@ Harbor's `TrialResult` (`result.json`, `schema_version` 1) and verifier output. 
 | Token and cost totals | `usage` | |
 | `n_samples` (samples per task and agent) | `run.trials`; the sample index as `run.trial` | Index naming not confirmed. |
 
-### H.5 OpenTelemetry and conversions
+### G.5 OpenTelemetry and conversions
 
 - ATIF's guide gives an illustrative mapping only: `gen_ai.conversation.id` to `session_id`, `invoke_agent` spans to trajectories, inference spans to steps, `execute_tool` to actions. Trace and span ids are not first-class in ATIF (extensions only, no standard namespace), and there is no normative OpenTelemetry-to-ATIF mapping. ALF links are where such correlations belong.
 - `harbor-atif2otel` builds OpenTelemetry spans from an ATIF v1 trajectory, with OpenInference attributes (not `gen_ai.*`); it drops step and tool-call ids and truncates arguments to 2048 bytes and other text to 10240 bytes. Its output, if stored, is a `telemetry_segment` with `derivation: converted`, naming the trajectory as its source. It is never independent telemetry (specification V11). Its spans carry the attribute `atif.schema_version`, which is the first entry in ALF's conversion-fingerprint registry (specification 6.2): a sealer that sees it records the segment `converted` even when nobody declared it.

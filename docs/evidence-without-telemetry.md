@@ -33,7 +33,7 @@ These cost little and let whoever *does* hold the agent's telemetry (the operato
 
 ## Minimal setup
 
-- A harness (Inspect, garak, promptfoo, PyRIT, `konsenso-oss-cli`, or your own scripts) that writes its native log.
+- A harness (Inspect, garak, promptfoo, PyRIT, or your own scripts) that writes its native log.
 - An ALF importer for that log, which creates the artifact and the derived results.
 - A signing key for your results (L2), and, for third-party assurance, a recorder and witness run by someone other than the agent's operator (L3).
 
