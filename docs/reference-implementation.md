@@ -33,8 +33,6 @@ Principles:
 
 Size key: S is days of one engineer, M is weeks, L is months. All guesses.
 
-**Reuse.** `konsenso-oss-cli` (Apache-2.0) already has a hash-chained ledger, DSSE attestations, an Inspect bridge, plan ingestion and a gate; its ledger is the linear predecessor of the Merkle ledger, and its Inspect bridge becomes the first adapter. The Konsenso prototype's Postgres ledger, probe digests and correlation code can inform `alf-store` and the `observations` field, but that repository is private and its licence and IP position must be settled before any code moves.
-
 ## 3. Layout (one repository, several packages)
 
 ```
