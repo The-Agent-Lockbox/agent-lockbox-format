@@ -415,6 +415,15 @@ def main() -> int:
         bad = json.loads(json.dumps(entries[0])); bad["links"][0]["basis"] = "guess"
         assert not ve.is_valid(bad), "an unregistered link basis should be rejected"
         print("ATIF cases passed: 4 accepted (fragment link, agentic ATIF result, ATIF events segment, multi-file artifact) + 1 converted segment; 8 rejected.")
+        loc = json.loads(json.dumps(entries[0]))
+        loc["links"][0]["basis"] = "response_id"; loc["links"][0]["target"]["span_id"] = "eee19b7ec3c1b175"
+        assert ve.is_valid(loc), "a span-level link with basis response_id should be accepted"
+        res2 = json.loads(json.dumps(result_payload))
+        res2["interaction"]["response_id"] = "resp_example_123"; res2["interaction"]["response_digest"] = "sha256:" + "9" * 64
+        assert vr.is_valid(res2), "a result with response id and digest should be accepted"
+        bad = json.loads(json.dumps(res2)); bad["interaction"]["response_digest"] = "md5:abc"
+        assert not vr.is_valid(bad), "a non-sha256 response digest should be rejected"
+        print("location cases passed: 2 accepted (span link by response_id, result with response id and digest); 1 rejected (bad digest).")
         print("derivation and OTel-only cases passed: 1 accepted (unknown derivation, configured stage); 3 rejected (missing derivation x2, unregistered basis).")
     return 0
 

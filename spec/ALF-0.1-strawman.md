@@ -173,7 +173,19 @@ An entry whose `producer.operator` equals `subject.system.operator` is **self-at
 
 A `fragment` points inside the content named by `digest`, so a result or annotation can name the exact step, action or event it concerns, not just the whole document. Fragment syntax is registered per format. For ATIF (section 6.1): `trajectory=<trajectory_id>`, optionally followed by `/step=<step_id>` and `/action=<action_id>`, or `event=<event_id>` for an ATIF events document. Producers SHOULD use `event=` for a stream that is still open, because ATIF step numbers are provisional until the stream is consolidated. A verifier that cannot resolve a fragment reports it `unresolved`, not as an error.
 
-`observed_in` states that the result's activity appears in the named trace. It is a claim by the producer, so the link SHOULD carry a `basis` saying how the producer knows: `propagated` (the producer sent W3C Trace Context, `traceparent`, with its requests and the agent's spans carry that trace id), `shared_id` (a shared conversation or session id, such as `gen_ai.conversation.id`), or `time_window` (overlapping times only, the weakest). The segment containing the trace may not exist (sampling, drops) and verifiers report that as `unresolved`, not as an error.
+`observed_in` states that the result's activity appears in the named trace or span. It is a claim by the producer, so the link SHOULD carry a `basis` saying how the producer knows. The basis also fixes how precisely the evidence is located:
+
+| `basis` | How the link was made | Locates |
+|---|---|---|
+| `response_id` | The provider response id the harness received (`result.interaction.response_id`) equals `gen_ai.response.id` on an inference span | The exact span |
+| `content_digest` | The SHA-256 of the reply the evaluator judged (`result.interaction.response_digest`) equals the digest of the text output recorded on a span | The exact span |
+| `propagated` | The harness sent W3C Trace Context (`traceparent`) with its request and the agent's spans carry that trace id | The trace |
+| `shared_id` | A shared conversation or session id, such as `gen_ai.conversation.id` | The trace, if the id is unique to the run |
+| `time_window` | Overlapping times only | A time range, the weakest |
+
+A link naming a `span_id` SHOULD use `response_id` or `content_digest`; a span named on weaker grounds is a guess, and verifiers report it at the precision its basis supports. The segment containing the trace may not exist (sampling, drops) and verifiers report that as `unresolved`, not as an error.
+
+`response_digest` is the SHA-256 of the UTF-8 bytes of the reply text exactly as returned to the harness, with no normalisation. A verifier compares it with the text parts of the span's recorded output, concatenated in order. Formatting differences produce *no match*, which is reported as such and is not evidence of tampering. Short, guessable replies can be recovered from their digest (section 8).
 
 ### 4.7 Extensions and registries
 
@@ -257,7 +269,7 @@ A collector accumulates data for one **stream** (one emitter and signal) and **s
 | `source` | OTel resource attributes identifying the emitter (at least `service.name`, `deployment.environment.name` where known) and the collector's id, name, version and pipeline. |
 | `sequence` | `stream_id`, `index` and `previous_digest` (the previous segment's `content.digest`, or null for the first). **This chain is how a removed segment is detected**, independently of the ledger. |
 | `counts`, `semconv`, `capture`, `completeness` | Span, record or point counts and the drops the collector reported; which semantic conventions and versions the data follows (for example `gen_ai` 0.1.0, development; empty when none are detected, which is valid); content-capture mode and sampling policy; what the collector knows about gaps (`complete`, `partial` or `unknown`, with the basis). `unknown` is the honest default. |
-| `trace_index` | Optional digest of a separate object listing the trace ids in the segment, so results can be linked to traces without reading the data. |
+| `trace_index` | Digest of a separate object listing the trace ids (and, where cheap, span ids) in the segment, so a result can be resolved to its segment without reading every segment. RECOMMENDED for `traces` segments: without it, locating evidence means scanning. |
 
 Why segments and not spans: a ledger entry per span would put the log, not the application, on the critical path, and would make the ledger a trace backend. ALF assumes a trace backend exists. It seals what the backend ingests. Consequence: verifying one span means obtaining its whole segment. A smaller-grained scheme (a Merkle tree inside each segment) is left open (OQ-6).
 
@@ -270,6 +282,17 @@ Segment boundaries MUST fall on record boundaries (a whole OTLP export request, 
 - **Collection.** Add the recorder's sealer as one more exporter in the OpenTelemetry Collector pipeline they already run. Their existing backend keeps receiving everything; the sealer seals a copy. Spans are stored as received, so ALF works whether or not the GenAI semantic conventions are used; without them, ALF can still seal, link and verify, but adapters can derive less about agent structure.
 - **Stage.** Taken from `deployment.environment.name` when the resource carries it. Otherwise the sealer MAY assign one per pipeline from its configuration (a pipeline per environment is common), recorded in `source.stage_basis` as `resource_attribute` or `configured`; otherwise `unknown`.
 - **Linking results to traces.** The test harness sends W3C Trace Context (`traceparent`) with each request to the agent and records the trace id in the result's `observed_in` link with `basis: propagated`. OpenTelemetry-instrumented HTTP services pick the header up by default, so this usually needs no agent change. Where propagation is impossible, link by a shared conversation id or by time, and say so in `basis`.
+
+**Telemetry readiness.** How precisely ALF can locate an agent's behaviour in a trace depends on how the agent's telemetry is configured, not on ALF. Operators who want the full benefit need to configure trace recording deliberately; `docs/telemetry-guide.md` is the practical guide, with settings for each level. The levels below are cumulative and are what a verification report states for each result (V12).
+
+| Level | Locates | Telemetry configuration it needs |
+|---|---|---|
+| T0 | Nothing beyond time | Telemetry is sealed but not linked: no propagation, no shared ids. |
+| T1 | The trace | W3C Trace Context propagation accepted end to end (the default `tracecontext` propagator, and no gateway or proxy stripping `traceparent`); the harness sends it. `deployment.environment.name` set on the resource. |
+| T2 | The span | T1, plus GenAI semantic-convention instrumentation that records `gen_ai.response.id` on inference spans and `execute_tool` spans for tool calls, plus a harness or target that exposes the provider response id. |
+| T3 | The span, with the content proved | T2, plus content capture (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` set to `SPAN_ONLY`, `EVENT_ONLY` or `SPAN_AND_EVENT`, or by-reference content with `_ref` attributes kept in a store the recorder can read), so the reply's digest can be matched. |
+
+Settings that lose evidence silently, at any level: head sampling below 100% for test and evaluation traffic (use `always_on` there, or tail sampling that keeps evaluation traces); attribute count or length limits that truncate GenAI attributes; collectors or processors that drop or rename `gen_ai.*` attributes; clocks not synchronised (the `time_window` fallback depends on them). Content capture in production is a privacy decision (section 13): T3 is usually appropriate in test stages and T2 in production.
 
 Segment bytes may contain duplicates (OTLP acknowledges delivery only between one client and one server, and allows duplicates after reconnects), out-of-order data and partial traces. Consumers deduplicate by `(trace_id, span_id)`. OTLP traces are routinely incomplete for ordinary reasons such as sampling, so a missing parent proves incompleteness and its absence proves nothing.
 
@@ -287,7 +310,7 @@ Adapters MUST keep the original: a native log (an Inspect `.eval` file, a garak 
 
 ### 6.4 `annotation` (`alf.annotation@1`): later statements about earlier evidence
 
-Entries are never edited. A human review, a **waiver** (which MUST have an expiry), a remediation record, a **supersession** (a corrected result), a dispute, a retraction or an **erasure** is a new entry whose `targets` point back by entry `id` or content digest, naming the actor. The annotation payload is small and inline. `summary`: `kind`, `targets` (count).
+Entries are never edited. A human review, a **waiver** (which MUST have an expiry), a remediation record, a **supersession** (a corrected result), a dispute, a retraction or an **erasure** is a new entry whose `targets` point back by entry `id` or content digest, naming the actor. The annotation payload is small and inline. `summary`: `kind`, `targets` (count). An annotation MAY also link to a trace or span (4.6) to name where a finding originated, for example the tool span that returned the confidential data, which is often earlier than the reply the evaluator judged.
 
 ## 7. The ledger
 
@@ -348,6 +371,7 @@ A verifier takes a ledger or a bundle plus **trust inputs it chooses**: recorder
 | V9 | **Summary**: each `summary` agrees with its payload where the payload is readable. | Payload |
 | V10 | **Independence**: subject, producer and recorder operator names compared (3.2); self-attested entries labelled. | Entries |
 | V11 | **Derivation**: only `native` evidence counts as a source. Evidence that traces back, through `derivation` links, to the same first-hand source is one observation, however many renderings exist; `unknown` evidence is reported as uncorroborated. A segment whose bytes carry a registered conversion fingerprint but which is declared `native` is reported `derivation_mismatch`. A conversion whose source is missing is reported, not rejected. | Entries, manifests, segment bytes |
+| V12 | **Location precision**: for each result with `observed_in` links, report whether the evidence was located to a span (basis `response_id` or `content_digest`, confirmed against the sealed span), to a trace, only to a time window, or not at all (`unresolved`), and the telemetry readiness level (T0 to T3) that implies. A link that names a span on a weaker basis is reported at the weaker precision. | Entries, segments, payloads |
 
 The verifier outputs a **report** (JSON, schema to be defined) with five parts: `verified` (what was checked and passed), `failures`, `not_checked` (what could not be checked, with the reason), `assumptions` (every trust input used) and `limits` (fixed text: ALF does not show the agent is secure or the evidence complete; operator names are assertions unless keys are bound; only these cases were run). **A verification never reports success by omission.** The report states the highest level (3.3) it established.
 

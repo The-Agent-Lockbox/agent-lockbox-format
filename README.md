@@ -28,6 +28,7 @@ It does **not** define evaluation methodology, scores, test content, taxonomies,
 |---|---|
 | [`spec/ALF-0.1-strawman.md`](spec/ALF-0.1-strawman.md) | The specification, with open questions in section 15 |
 | [`spec/annex-mappings.md`](spec/annex-mappings.md) | Mappings to Every Eval Ever, OSCAL, OpenTelemetry, OpenInference, Inspect, garak, Braintrust, ATIF and Harbor, and the Konsenso prototype ledger |
+| [`docs/telemetry-guide.md`](docs/telemetry-guide.md) | How to configure OpenTelemetry so ALF can locate agent behaviour to the trace, the span and the content |
 | [`docs/atif-analysis.md`](docs/atif-analysis.md) | Evidence table and recommendations on accommodating ATIF |
 | [`docs/reference-implementation.md`](docs/reference-implementation.md) | Description of the proposed open source reference implementation, milestones, and the open-core line |
 | [`docs/path-to-neutral-home.md`](docs/path-to-neutral-home.md) | Where this could be hosted (AAIF first, FINOS second), process, and what is unknown |

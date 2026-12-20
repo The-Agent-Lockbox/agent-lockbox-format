@@ -232,6 +232,15 @@
             }
           },
           "description": "A transcript held elsewhere, when it is too large or too sensitive to inline."
+        },
+        "response_id": {
+          "type": "string",
+          "description": "Provider response id the harness received for the judged reply; matches gen_ai.response.id (spec 4.6)."
+        },
+        "response_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "SHA-256 of the UTF-8 bytes of the judged reply exactly as returned (spec 4.6)."
         }
       }
     },

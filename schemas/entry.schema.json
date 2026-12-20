@@ -396,6 +396,8 @@
           "anyOf": [
             {
               "enum": [
+                "response_id",
+                "content_digest",
                 "propagated",
                 "shared_id",
                 "time_window"
