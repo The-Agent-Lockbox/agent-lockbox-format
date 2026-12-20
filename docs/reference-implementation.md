@@ -127,20 +127,7 @@ Producer, recorder and (if the user runs one) witness keys are Ed25519, generate
 
 M0 and M1 are small enough to finish before a foundation proposal is opened; M2 to M4 are what the first twelve months in a foundation would fund. AAIF Sandbox projects must apply for Growth within twelve months of admission and need documented production use at two unaffiliated organizations and committers from two organizations. A realistic plan needs a design partner or adopter outside Konsenso by then.
 
-## 9. Open core line
-
-| Open (the reference implementation) | Commercial (Konsenso's evidence locker product, built on it) |
-|---|---|
-| The format, schemas, conformance suite | Managed hosting, multi-tenancy, scale-out storage, retention and legal-hold management |
-| Record, seal, verify, bundle, export, import (every adapter) | SSO, role-based access, audit of the service itself, customer-facing portals |
-| `alf-ledgerd` and the local stores | Dashboards, query and exploration, notifications and integrations |
-| A witness policy verifier and documentation for running witnesses | A managed independent recorder and witness service, with attestation of operational controls |
-| OSCAL and EEE export | Compliance reporting and framework mapping products, auditor workflows |
-| | The intelligence layer: generating tests from collected evidence, remediation suggestions, calibrated judges |
-
-This line is the point of vendor neutrality: a customer or competitor can run everything needed to hold and verify evidence without Konsenso, and Konsenso competes on operating it well and on what it builds on top. Konsenso will have to transfer the project name, trademarks and repository to the foundation, and keep "Konsenso" out of package names.
-
-## 10. Risks and unknowns
+## 9. Risks and unknowns
 
 - **Adoption needs the adapters first.** Producers will not change tools for a format that does not exist yet. The importers are what make the first users possible, and they depend on third-party formats that change (EEE 0.4.0, OTel GenAI conventions, harness logs).
 - **Complexity of the Merkle and witness machinery** against a plain hash chain. If implementers balk, L1 could be defined over a linear chain and trees reserved for L3. Decide after M0 feedback.
