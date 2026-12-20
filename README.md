@@ -31,7 +31,7 @@ It does **not** define evaluation methodology, scores, test content, taxonomies,
 | [`docs/evidence-without-telemetry.md`](docs/evidence-without-telemetry.md) | Storing evidence from evals and red-teaming when you have no access to the agent's traces |
 | [`docs/telemetry-guide.md`](docs/telemetry-guide.md) | How to configure OpenTelemetry so ALF can locate agent behaviour to the trace, the span and the content |
 | [`docs/atif-analysis.md`](docs/atif-analysis.md) | Evidence table and recommendations on accommodating ATIF |
-| [`docs/reference-implementation.md`](docs/reference-implementation.md) | Description of the proposed open source reference implementation, milestones, and the open-core line |
+| [`docs/reference-implementation.md`](docs/reference-implementation.md) | Description of the proposed open source reference implementation, and milestones |
 | [`docs/path-to-neutral-home.md`](docs/path-to-neutral-home.md) | Where this could be hosted (AAIF first, FINOS second), process, and what is unknown |
 | [`schemas/`](schemas) | JSON Schemas (draft 2020-12): entry, result, telemetry segment, artifact, annotation |
 | [`examples/`](examples) | A result entry, a telemetry segment entry with its OTLP bytes, an annotation entry |
