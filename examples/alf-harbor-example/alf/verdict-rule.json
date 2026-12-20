@@ -1,0 +1,4 @@
+{
+  "metric": "answer_exact_match",
+  "rule": "pass iff answer_exact_match == 1; fail iff == 0; otherwise inconclusive"
+}

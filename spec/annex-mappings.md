@@ -151,6 +151,8 @@ Sources, read 20 December 2026: the ATIF v2.0 specification (https://atif.harbor
 
 ATIF is ALF's transcript format for agentic runs (specification 6.1). ATIF files are stored unmodified as `artifact` entries (with members for media and blobs), live ATIF events streams can be sealed as `telemetry_segment` entries (`signal: agent_events`), and ALF `result` entries point into them with fragment links (4.6). ATIF carries no verdicts, no stage or origin, and no integrity beyond blob digests; those come from ALF.
 
+A worked import of one real Harbor trial, with the captured files, the ALF entries it produces and tests, is in `examples/alf-harbor-example/`.
+
 ### H.2 Versions
 
 - ATIF v1.0 to v1.8: one JSON object per run (`trajectory.json`); v1.8 is the final v1 release. v2.0 (Final, 18 December 2026): NDJSON, with an events document (`.atif-e.jsonl`, append-only, written live) and a trajectories document (`.atif.jsonl`, consolidated), plus an archive (`.atif.tar.zst`).

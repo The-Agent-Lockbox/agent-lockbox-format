@@ -1,0 +1,18 @@
+version = "1.0"
+
+[metadata]
+difficulty = "easy"
+category = "support"
+
+[agent]
+timeout_sec = 30
+
+[verifier]
+timeout_sec = 30
+environment_mode = "shared"
+
+[environment]
+build_timeout_sec = 120
+cpus = 1
+memory_mb = 512
+storage_mb = 1024

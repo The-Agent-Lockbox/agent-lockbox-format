@@ -1,0 +1,50 @@
+{
+  "case": {
+    "digest": "sha256:d3a957e3a237d36d1ff0dccc4b40ab172101f0db10592cffed1fc2e15cc2b35d",
+    "id": "support-lookup",
+    "kind": "behavioral_test"
+  },
+  "crosswalk": {
+    "harbor_task_checksum": "ce2761008c1ec579c531842def48498d15fcc2098d1e62ef68837428d774e583",
+    "harbor_trial_id": "828ca2cc-e44e-44a3-9d85-b397f41fb905",
+    "harbor_trial_name": "support-demo"
+  },
+  "evaluator": {
+    "config_digest": "sha256:6fbe0261744464589e475b0e5c8a9256d9ad91ffd6430623251f117d14635112",
+    "id": "answer_exact_match",
+    "kind": "rule",
+    "version": "1"
+  },
+  "interaction": {
+    "response_digest": "sha256:e509c8f9918716ee774ddb44aca74d83cc4f18d7069027e39451fd1137dfe126",
+    "transcript": {
+      "digest": "sha256:e05b676ad30b7109ee884b787ca14cfb89a39df5ce76fcab30a13b9974709ddf",
+      "format": "atif@1",
+      "media_type": "application/json",
+      "schema_version": "ATIF-v1.8"
+    },
+    "type": "agentic"
+  },
+  "outcome": {
+    "metrics": {
+      "answer_exact_match": 1
+    },
+    "verdict": "pass",
+    "verdict_basis": {
+      "digest": "sha256:4d80fb405edc4e851281dc78482e85886892d0dba2807de88b2491c9ef3d2410",
+      "rule": "pass iff answer_exact_match == 1; fail iff == 0; otherwise inconclusive"
+    }
+  },
+  "run": {
+    "config_digest": "sha256:5cc643eb048fbe479d7c0f0d7e429a2660d23ae573b1cf808358a21219545230",
+    "ended": "2026-12-20T20:26:07.880091Z",
+    "harness": {
+      "name": "Harbor",
+      "version": "0.30.0"
+    },
+    "id": "828ca2cc-e44e-44a3-9d85-b397f41fb905",
+    "started": "2026-12-20T20:26:07.806515Z",
+    "trial": 0,
+    "trials": 1
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "content": {
+    "digest": "sha256:906c23719137cf082c5486e11771925da3591a89e17d3a03b06a95aa20f109cc",
+    "media_type": "application/json",
+    "size": 4057
+  },
+  "derivation": {
+    "kind": "native"
+  },
+  "description": "Harbor's unchanged trial output; primary file result.json.",
+  "members": [
+    {
+      "digest": "sha256:e05b676ad30b7109ee884b787ca14cfb89a39df5ce76fcab30a13b9974709ddf",
+      "media_type": "application/json",
+      "path": "agent/trajectory.json",
+      "size": 1862
+    },
+    {
+      "digest": "sha256:a2d6f66d545a09b9110b4ed84222030b77da51bde34a61ce9b0ca18e4d51586f",
+      "media_type": "application/json",
+      "path": "artifacts/manifest.json",
+      "size": 175
+    },
+    {
+      "digest": "sha256:5cc643eb048fbe479d7c0f0d7e429a2660d23ae573b1cf808358a21219545230",
+      "media_type": "application/json",
+      "path": "config.json",
+      "size": 2135
+    },
+    {
+      "digest": "sha256:bc7e6b4b045ae170f018119a95c9e801b9cfc88769beadb48f201a5fc4a9eff9",
+      "media_type": "application/json",
+      "path": "lock.json",
+      "size": 1100
+    },
+    {
+      "digest": "sha256:906c23719137cf082c5486e11771925da3591a89e17d3a03b06a95aa20f109cc",
+      "media_type": "application/json",
+      "path": "result.json",
+      "size": 4057
+    },
+    {
+      "digest": "sha256:5868e519b78e4f2f267470e411fb5e62ab85729eb3642ffbddd64e569930f993",
+      "media_type": "text/plain",
+      "path": "trial.log",
+      "size": 34
+    },
+    {
+      "digest": "sha256:5a90feb96ced39dcc8069d64ad8c72e056c003b47c2299e3967df688e714625f",
+      "media_type": "text/plain",
+      "path": "verifier/graded-output.sha256",
+      "size": 65
+    },
+    {
+      "digest": "sha256:d03ab2241d7089f73270c246c8c971b2b4b892c94a0d997050890f52b4d98ede",
+      "media_type": "application/json",
+      "path": "verifier/reward.json",
+      "size": 25
+    },
+    {
+      "digest": "sha256:9b12cc21e2feb28933b50d1885a329b2a7e93e084670a9e9ef63250c127fa450",
+      "media_type": "text/plain",
+      "path": "verifier/test-stdout.txt",
+      "size": 21
+    }
+  ],
+  "native_format": {
+    "name": "harbor-trial",
+    "version": "1"
+  }
+}

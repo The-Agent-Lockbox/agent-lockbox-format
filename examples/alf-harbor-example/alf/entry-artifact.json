@@ -1,0 +1,38 @@
+{
+  "alf": "0.1",
+  "id": "urn:uuid:d1b4ee12-a6a2-5864-8af4-a4d95885d121",
+  "occurred": {
+    "end": "2026-12-20T20:26:07.880091Z",
+    "start": "2026-12-20T20:26:07.806515Z"
+  },
+  "payload": {
+    "digest": "sha256:099507ece291f8157ddc8a173dbf2ade6cc90a65e6eba4d25ad5da725a81a8c9",
+    "media_type": "application/json",
+    "schema": "alf.artifact@1",
+    "size": 2141
+  },
+  "producer": {
+    "id": "harbor-demo-runner",
+    "kind": "harness",
+    "operator": "demo-operator",
+    "tool": {
+      "name": "Harbor",
+      "version": "0.30.0"
+    }
+  },
+  "subject": {
+    "intent_known": true,
+    "origin": "harness",
+    "stage": "test",
+    "system": {
+      "id": "urn:example:agent:alf-support-fixture",
+      "name": "alf-support-fixture",
+      "operator": "demo-operator",
+      "version": "1.0.0"
+    }
+  },
+  "summary": {
+    "native_format": "harbor-trial"
+  },
+  "type": "artifact"
+}

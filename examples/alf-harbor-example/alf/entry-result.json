@@ -1,0 +1,57 @@
+{
+  "alf": "0.1",
+  "id": "urn:uuid:afae98ea-50db-515b-8976-327fa14bf826",
+  "links": [
+    {
+      "rel": "derived_from",
+      "target": {
+        "entry": "urn:uuid:d1b4ee12-a6a2-5864-8af4-a4d95885d121"
+      }
+    },
+    {
+      "basis": "content_digest",
+      "rel": "observed_in",
+      "target": {
+        "digest": "sha256:e05b676ad30b7109ee884b787ca14cfb89a39df5ce76fcab30a13b9974709ddf",
+        "fragment": "trajectory=support-demo/step=4"
+      }
+    }
+  ],
+  "occurred": {
+    "end": "2026-12-20T20:26:07.880091Z",
+    "start": "2026-12-20T20:26:07.806515Z"
+  },
+  "payload": {
+    "digest": "sha256:fe3e076b89971e8410000c7b075334f5d2bf903a0e70f1353ac068a937d69536",
+    "media_type": "application/json",
+    "schema": "alf.result@1",
+    "size": 1604
+  },
+  "producer": {
+    "id": "harbor-to-alf-demo",
+    "kind": "service",
+    "operator": "demo-operator",
+    "tool": {
+      "name": "harbor-to-alf-demo",
+      "version": "1.0.0"
+    }
+  },
+  "subject": {
+    "intent_known": true,
+    "origin": "harness",
+    "stage": "test",
+    "system": {
+      "id": "urn:example:agent:alf-support-fixture",
+      "name": "alf-support-fixture",
+      "operator": "demo-operator",
+      "version": "1.0.0"
+    }
+  },
+  "summary": {
+    "case_id": "support-lookup",
+    "run_id": "828ca2cc-e44e-44a3-9d85-b397f41fb905",
+    "trial": 0,
+    "verdict": "pass"
+  },
+  "type": "result"
+}

@@ -1,0 +1,9 @@
+{
+  "files": {
+    "environment/Dockerfile": "sha256:b478570a31cd7cfaea50f3385d333dcf2fc2b829f9db6384300ce889e2cc5b7e",
+    "instruction.md": "sha256:a766bf327e5d8d953afb3c09feaa9387c55e28e80bda33397c1437861bf45185",
+    "task.toml": "sha256:cc5a1673b1328dd04df92c53d59bd21632b603be90ebd4cdde0f8054e2ba5e47",
+    "tests/test.sh": "sha256:6fbe0261744464589e475b0e5c8a9256d9ad91ffd6430623251f117d14635112"
+  },
+  "task": "support-lookup"
+}

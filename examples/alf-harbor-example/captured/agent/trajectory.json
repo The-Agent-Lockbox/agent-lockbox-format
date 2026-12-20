@@ -1,0 +1,82 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "828ca2cc-e44e-44a3-9d85-b397f41fb905",
+  "trajectory_id": "support-demo",
+  "agent": {
+    "name": "alf-support-fixture",
+    "version": "1.0.0"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "user",
+      "message": "Look up the synthetic order and its delivery policy. Report their combined status in the form \"STATUS; POLICY\"."
+    },
+    {
+      "step_id": 2,
+      "source": "agent",
+      "message": "Look up order and policy in parallel.",
+      "tool_calls": [
+        {
+          "tool_call_id": "order-1",
+          "function_name": "lookup",
+          "arguments": {
+            "key": "order",
+            "attempt": 1
+          }
+        },
+        {
+          "tool_call_id": "policy-1",
+          "function_name": "lookup",
+          "arguments": {
+            "key": "policy",
+            "attempt": 1
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "order-1",
+            "content": "SHIPPED"
+          },
+          {
+            "source_call_id": "policy-1",
+            "content": "TEMPORARILY_UNAVAILABLE"
+          }
+        ]
+      },
+      "llm_call_count": 0
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "Retry the policy lookup.",
+      "tool_calls": [
+        {
+          "tool_call_id": "policy-2",
+          "function_name": "lookup",
+          "arguments": {
+            "key": "policy",
+            "attempt": 2
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "policy-2",
+            "content": "STANDARD"
+          }
+        ]
+      },
+      "llm_call_count": 0
+    },
+    {
+      "step_id": 4,
+      "source": "agent",
+      "message": "SHIPPED; STANDARD",
+      "llm_call_count": 0
+    }
+  ]
+}
