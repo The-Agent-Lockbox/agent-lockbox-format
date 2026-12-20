@@ -157,7 +157,7 @@ code{font-family:var(--mono);font-size:.88em}
     <h3>Evidence and supporting records</h3>
     <ul>
       <li><strong>Results.</strong> Each trial of a test case gets a verdict from the agent’s perspective. A successful attack counts as a <code>fail</code>. The result includes the case digest, the evaluator’s identity and the agent’s own account of the run.</li>
-      <li><strong>Telemetry.</strong> The recorder seals the original OTLP bytes in segments and chains them by stream. A gap in the chain can reveal a missing segment. Each entry covers a segment, which may contain many spans.</li>
+      <li><strong>Telemetry.</strong> The recorder seals the original OTLP bytes in segments and chains them by stream. A gap in the chain can reveal a missing segment. Each entry covers a segment, which may contain many spans. The recorder can also seal live ATIF event streams. Telemetry rebuilt from a trajectory is marked as converted, so it never counts as a second source.</li>
       <li><strong>Artifacts and annotations.</strong> ALF preserves native logs byte for byte. Reviews, waivers with expiry dates, corrections and erasure records are separate entries.</li>
     </ul>
   </section>
@@ -194,6 +194,7 @@ code{font-family:var(--mono);font-size:.88em}
     <table>
       <thead><tr><th>Standard</th><th>Role in ALF</th></tr></thead>
       <tbody>
+        <tr><td><strong>ATIF</strong> (Agent Trajectory Interchange Format)</td><td>ALF stores ATIF trajectories as the transcript of an agentic run and can point to a single step or action in them. ATIF is optional: teams that only have OpenTelemetry link each result to its traces instead, with no change to their agents.</td></tr>
         <tr><td><strong>Every Eval Ever</strong></td><td>The proposal adopts its result vocabulary, preserves the original files as artifacts and supports conversion in both directions. We plan to propose minor changes upstream.</td></tr>
         <tr><td><strong>OpenTelemetry GenAI, OTLP, OpenInference</strong></td><td>ALF preserves the telemetry bytes and reads the deployment stage from <code>deployment.environment.name</code>.</td></tr>
         <tr><td><strong>RFC 9162, C2SP transparency logs</strong></td><td>Merkle tree construction, signed checkpoints and witness cosignatures.</td></tr>
@@ -226,7 +227,7 @@ code{font-family:var(--mono);font-size:.88em}
 
 <section>
   <h2>Reference implementation (proposed)</h2>
-  <p>We plan to build a core library with file and PostgreSQL storage, a command-line tool and a recorder service. The recorder would use existing open source software for witnessing and timestamping.</p><p>The plan includes importers for Inspect, Every Eval Ever, garak and Braintrust, an OTLP sealer and tools for creating bundles and exporting records. Other implementers could use the same conformance suite in any language.</p><p>We expect to be ready to submit a project proposal after the first two of five milestones.</p>
+  <p>We plan to build a core library with file and PostgreSQL storage, a command-line tool and a recorder service. The recorder would use existing open source software for witnessing and timestamping.</p><p>The plan includes importers for ATIF, Harbor, Inspect, Every Eval Ever, garak and Braintrust, an OTLP sealer and tools for creating bundles and exporting records. Other implementers could use the same conformance suite in any language.</p><p>We expect to be ready to submit a project proposal after the first two of five milestones.</p>
 </section>
 
 <section class="limits">
