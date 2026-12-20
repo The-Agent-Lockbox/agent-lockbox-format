@@ -7,7 +7,8 @@
   "additionalProperties": false,
   "required": [
     "native_format",
-    "content"
+    "content",
+    "derivation"
   ],
   "properties": {
     "native_format": {
@@ -61,6 +62,86 @@
         }
       },
       "description": "The converter that produced derived entries, so a wrong mapping can be found and redone."
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "digest",
+          "size",
+          "media_type"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$",
+            "description": "Relative path using /; never absolute, never containing .."
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "media_type": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Files that make up a multi-file original (spec 6.3)."
+    },
+    "derivation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "native",
+            "converted",
+            "unknown"
+          ]
+        },
+        "converter": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "converted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "converter",
+          "source"
+        ]
+      },
+      "description": "Required. native: produced while the agent ran; converted: produced from other evidence named by source; unknown: the producer cannot tell (spec 6.2, 6.3)."
     }
   }
 }

@@ -52,7 +52,8 @@
       "rel": "observed_in",
       "target": {
         "trace_id": "5b8efff798038103d269b633813fc60c"
-      }
+      },
+      "basis": "propagated"
     }
   ],
   "taxonomy": [

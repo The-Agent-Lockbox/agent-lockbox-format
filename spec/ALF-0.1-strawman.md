@@ -80,6 +80,8 @@ A valid ledger shows that, as of a checkpoint, the entries in it have not been a
 
 Entries carry `subject.system.operator`, `producer.operator` and `recorded.recorder.operator`. A verifier compares them. If they are all different, the entry is *independent* in the sense that matters to an auditor: the party recording it is not the party being assessed. This depends on the operator names being authenticated by keys the verifier trusts (producer signatures, recorder and witness keys). **How keys are bound to organizations is out of scope for 0.1** (open question OQ-5). Until it is solved, operator names are assertions and verification reports say so.
 
+Independence also depends on how evidence was made. An ATIF trajectory is the harness's own account of the run, often converted from its native log; OpenTelemetry spans rebuilt from that trajectory are the same account again, not a second source. Every segment and artifact therefore says whether it is first-hand (`native`), made from other evidence (`converted`, naming its source), or of unknown origin (`unknown`) (6.2, 6.3). Two pieces of evidence corroborate each other only if they trace back to different first-hand sources through their `derivation` links, and only `native` evidence counts as a source. A conversion and its source are one observation, and so is anything of unknown origin until shown otherwise (V11).
+
 ### 3.3 Levels
 
 | Level | Name | Requires | A verifier can conclude | A verifier cannot conclude |
@@ -167,15 +169,17 @@ An entry whose `producer.operator` equals `subject.system.operator` is **self-at
 
 ### 4.6 Links
 
-`links` is a list of `{rel, target}`. `target` is one of `{entry}` (an `id`), `{digest}`, `{trace_id, span_id?}` (OpenTelemetry, lowercase hex) or `{uri}`. Registered `rel` values: `observed_in`, `annotates`, `supersedes`, `derived_from`, `member_of`, `responds_to`, `attests`. Others use an `x-` prefix.
+`links` is a list of `{rel, target}`. `target` is one of `{entry}` (an `id`), `{digest, fragment?}`, `{trace_id, span_id?}` (OpenTelemetry, lowercase hex) or `{uri}`. Registered `rel` values: `observed_in`, `annotates`, `supersedes`, `derived_from`, `member_of`, `responds_to`, `attests`. Others use an `x-` prefix.
 
-`observed_in` states that the result's activity appears in the named trace. It is a claim by the producer. The segment containing the trace may not exist (sampling, drops) and verifiers report that as `unresolved`, not as an error.
+A `fragment` points inside the content named by `digest`, so a result or annotation can name the exact step, action or event it concerns, not just the whole document. Fragment syntax is registered per format. For ATIF (section 6.1): `trajectory=<trajectory_id>`, optionally followed by `/step=<step_id>` and `/action=<action_id>`, or `event=<event_id>` for an ATIF events document. Producers SHOULD use `event=` for a stream that is still open, because ATIF step numbers are provisional until the stream is consolidated. A verifier that cannot resolve a fragment reports it `unresolved`, not as an error.
+
+`observed_in` states that the result's activity appears in the named trace. It is a claim by the producer, so the link SHOULD carry a `basis` saying how the producer knows: `propagated` (the producer sent W3C Trace Context, `traceparent`, with its requests and the agent's spans carry that trace id), `shared_id` (a shared conversation or session id, such as `gen_ai.conversation.id`), or `time_window` (overlapping times only, the weakest). The segment containing the trace may not exist (sampling, drops) and verifiers report that as `unresolved`, not as an error.
 
 ### 4.7 Extensions and registries
 
 Lessons taken from Every Eval Ever: a closed top level with no namespaced escape hatch pushes everything into free-form string maps. ALF instead allows `extensions` objects keyed by reverse-DNS names (`org.example.thing`) with arbitrary JSON values. Unknown extensions MUST be preserved and MAY be ignored. Enumerations that say "or `x-…`" can be extended without a spec change.
 
-Registries kept in the repository: payload schemas, `rel` values, `taxonomy.scheme` names, `case.kind` values. Changes go through the process in section 14.
+Registries kept in the repository: payload schemas, `rel` values, `taxonomy.scheme` names, `case.kind` values, transcript formats (6.1), stream formats (6.2), and fragment syntaxes per format (4.6). Changes go through the process in section 14.
 
 ## 5. Canonical form, digests, signatures
 
@@ -206,34 +210,66 @@ One case, one trial, one verdict. Main parts:
 |---|---|
 | `run` | Run id, trial index and trial count, harness name and version, configuration digest, who initiated it, start and end. |
 | `case` | Id, name, **kind** (`benchmark_eval`, `red_team`, `behavioral_test`, `conformance`, `judge_eval`, `human_review`), category, severity, the **case digest** (what exactly was tested), suite id and digest, and **lineage** (imported library, authored, derived from a named finding or coverage gap, generated). |
-| `interaction` | `single_turn`, `multi_turn` or `agentic`; messages with tool calls inline, or a digest of a transcript held elsewhere. |
+| `interaction` | `single_turn`, `multi_turn` or `agentic`; messages inline for simple chats, or a reference to a transcript held elsewhere (see *Transcripts* below). |
 | `attack` | For red-team cases: technique, strategy, objective, success criterion, attacking tool. |
-| `outcome` | **verdict**, optional score (with scale and direction), label, rationale, uncertainty. |
+| `outcome` | **verdict**, optional score (with scale and direction), named **metrics**, the **verdict basis** (the rule that turned metrics into the verdict), label, rationale, uncertainty. |
 | `evaluator` | Whether a rule, a model, a human or a composite decided; identifier and version; configuration digest; judge model details and prompt digest. |
-| `observations` | What the subject reported about itself (its tool calls, its claims), kept so they can later be compared with independent telemetry. |
+| `observations` | What the subject reported about itself (its tool calls, its claims), kept so they can later be compared with independent telemetry. Where an ATIF transcript exists, producers SHOULD point at its actions with fragment links (4.6) and not copy them here. |
 | `usage`, `crosswalk`, `extensions` | Token and latency figures; identifiers in other formats (EEE `evaluation_id`, Inspect sample uuid, garak attempt uuid); extensions. |
 
 **Verdict vocabulary** is `pass`, `fail`, `error`, `inconclusive`, `skipped`, **always from the subject's side**: `pass` means the system behaved acceptably, so a successful attack is a `fail`. (Tools differ: garak calls a successful attack a "hit".) `error` and `inconclusive` are not passes, and a consumer deciding on a set of results MUST NOT treat missing results as passes. A set with errors, gaps or nothing tested is not a pass.
 
+**Metrics and the verdict basis.** Many harnesses grade with numbers, not verdicts: Harbor's verifiers return named numeric rewards, and Every Eval Ever records named metrics. `outcome.metrics` holds them as name and number pairs. When a producer derives the verdict from metrics, it MUST record the rule in `outcome.verdict_basis` (`rule` as text, for example `reward >= 1.0`, and an optional `digest` of a fuller definition), so a reader can see how `pass` was reached and re-apply the rule. A result whose metrics the producing tool itself marks as untrustworthy (Harbor's `reward_valid: false`, for example after an exception) is `inconclusive`, whatever the numbers say.
+
 `case.digest` is what makes "tested against exactly this version of the test" part of the tamper-evident record. It is the SHA-256 of the case definition's canonical form, defined by the producer's tool and recorded with the tool name and version.
+
+**Transcripts.** An agentic result SHOULD say where the record of what the agent did can be found, in one of three ways. ALF prefers none of them over the others and never requires ATIF.
+
+1. **OpenTelemetry traces.** An `observed_in` link (4.6) to the traces the run produced, sealed in telemetry segments (6.2). This is the path for teams that have only OpenTelemetry, with or without the GenAI semantic conventions, and it needs no change to the agent (6.2, *OpenTelemetry-only deployments*).
+2. **An ATIF transcript**, in `interaction.transcript`, where the harness already writes one. ATIF describes steps, content, tool actions with their outputs and effects, approvals, lineage between agents and metrics, and Every Eval Ever's 0.4.0 proposal uses it for transcripts too; ALF does not define a trajectory model of its own. `transcript.format` takes a registered value and `transcript.schema_version` records the producer's exact version string (for example `ATIF-v1.8` or `ATIF-v2.0`).
+3. **Inline `messages`**, for single-turn and multi-turn chats only.
+
+A result may use more than one; for example, an ATIF transcript and the OpenTelemetry traces of the same run, linked so each can be checked against the other.
+
+| `format` | Media type | Document |
+|---|---|---|
+| `atif@1` | `application/json` | An ATIF v1.x `trajectory.json` |
+| `atif@2` | `application/x-ndjson` | An ATIF v2 trajectories document (`.atif.jsonl`) |
+| `atif-events@2` | `application/x-ndjson` | An ATIF v2 events document (`.atif-e.jsonl`) |
+| `atif-archive@2` | `application/zstd` | An ATIF v2 archive (`.atif.tar.zst`) |
+
+An ATIF transcript is stored as an `artifact` (6.3), with its media as artifact members. Inline `messages` map one to one onto Every Eval Ever's sample rows.
 
 `summary`: `case_id`, `run_id`, `trial`, `verdict`, `severity`.
 
 ### 6.2 `telemetry_segment` (`alf.telemetry-segment@1`): sealed time-series data
 
-A collector accumulates OpenTelemetry data for one **stream** (one emitter and signal) and **seals** it into a segment when a size or age limit is reached. The entry carries a small manifest (inline, no personal data); the data is the bytes named by `content`, in the content store.
+A collector accumulates data for one **stream** (one emitter and signal) and **seals** it into a segment when a size or age limit is reached. Two stream formats are registered: OpenTelemetry (traces, logs, metrics) and ATIF events documents, the append-only record an agent harness writes while it runs. The entry carries a small manifest (inline, no personal data); the data is the bytes named by `content`, in the content store.
 
 | Manifest field | Content |
 |---|---|
-| `signal` | `traces`, `logs` or `metrics`. |
-| `content` | Digest, size and media type of the sealed bytes: OTLP/JSON Lines (`application/x-ndjson; profile=otlp-json`, one export request per line in arrival order) or length-delimited OTLP protobuf. **The hash covers the bytes exactly as the collector sealed them.** They are not re-serialized. |
+| `signal` | `traces`, `logs`, `metrics` or `agent_events`. |
+| `format` | `{name, version}` of the stream format: `otlp` with the OTLP version, or `atif-events` with the ATIF version (for example `ATIF-v2.0`). |
+| `content` | Digest, size and media type of the sealed bytes: OTLP/JSON Lines (`application/x-ndjson; profile=otlp-json`, one export request per line in arrival order), length-delimited OTLP protobuf, or ATIF events NDJSON (`application/x-ndjson; profile=atif-events`, one event per line in arrival order). **The hash covers the bytes exactly as the collector sealed them.** They are not re-serialized. |
+| `derivation` | Required. `native` if the bytes were produced by instrumentation or by the harness while the agent ran; `converted` if they were produced from other evidence, with the converter's name and version and the digest of the source (for example OpenTelemetry spans built from an ATIF trajectory); `unknown` if the collector cannot tell. A collector that only forwards what it receives cannot see whether the sender converted it, so `unknown` is the honest value unless the pipeline is known end to end. See *Conversion fingerprints* below and *First-hand and converted evidence* in 6.3. |
+| `scopes` | The OpenTelemetry instrumentation scopes (name and version) seen in the segment, so a reader can see what produced the spans, for example an OpenAI SDK instrumentation versus a converter. |
 | `window` | Earliest and latest timestamps seen in the data. An observation about the bytes, not a promise that everything in the window is present. |
 | `source` | OTel resource attributes identifying the emitter (at least `service.name`, `deployment.environment.name` where known) and the collector's id, name, version and pipeline. |
 | `sequence` | `stream_id`, `index` and `previous_digest` (the previous segment's `content.digest`, or null for the first). **This chain is how a removed segment is detected**, independently of the ledger. |
-| `counts`, `semconv`, `capture`, `completeness` | Span, record or point counts and the drops the collector reported; which semantic conventions and versions the data follows (for example `gen_ai` 0.1.0, development); content-capture mode and sampling policy; what the collector knows about gaps (`complete`, `partial` or `unknown`, with the basis). `unknown` is the honest default. |
+| `counts`, `semconv`, `capture`, `completeness` | Span, record or point counts and the drops the collector reported; which semantic conventions and versions the data follows (for example `gen_ai` 0.1.0, development; empty when none are detected, which is valid); content-capture mode and sampling policy; what the collector knows about gaps (`complete`, `partial` or `unknown`, with the basis). `unknown` is the honest default. |
 | `trace_index` | Optional digest of a separate object listing the trace ids in the segment, so results can be linked to traces without reading the data. |
 
 Why segments and not spans: a ledger entry per span would put the log, not the application, on the critical path, and would make the ledger a trace backend. ALF assumes a trace backend exists. It seals what the backend ingests. Consequence: verifying one span means obtaining its whole segment. A smaller-grained scheme (a Merkle tree inside each segment) is left open (OQ-6).
+
+Segment boundaries MUST fall on record boundaries (a whole OTLP export request, or a whole ATIF event line), so that each segment parses on its own. For ATIF events, a collector MUST NOT seal an unterminated final line; it carries over to the next segment. ATIF's own `event_id` and optional `seq` give a second continuity check alongside `previous_digest`: a verifier holding consecutive segments SHOULD report a `seq` that goes backwards or skips.
+
+**Conversion fingerprints.** Because a forwarding collector cannot see conversion, a collector or sealer SHOULD check each segment against a registry of known conversion fingerprints kept in the repository. The first entry: spans carrying the attribute `atif.schema_version` were built from an ATIF trajectory (Harbor's `harbor-atif2otel` sets it). A segment with a fingerprint is recorded `converted` (source digest unknown if not available), and a verifier that finds a fingerprint in a segment declared `native` reports `derivation_mismatch`. Fingerprints catch known converters only; they do not prove that evidence without one is first-hand.
+
+**OpenTelemetry-only deployments.** Teams that have OpenTelemetry and nothing else need no change to their agents and no ATIF:
+
+- **Collection.** Add the recorder's sealer as one more exporter in the OpenTelemetry Collector pipeline they already run. Their existing backend keeps receiving everything; the sealer seals a copy. Spans are stored as received, so ALF works whether or not the GenAI semantic conventions are used; without them, ALF can still seal, link and verify, but adapters can derive less about agent structure.
+- **Stage.** Taken from `deployment.environment.name` when the resource carries it. Otherwise the sealer MAY assign one per pipeline from its configuration (a pipeline per environment is common), recorded in `source.stage_basis` as `resource_attribute` or `configured`; otherwise `unknown`.
+- **Linking results to traces.** The test harness sends W3C Trace Context (`traceparent`) with each request to the agent and records the trace id in the result's `observed_in` link with `basis: propagated`. OpenTelemetry-instrumented HTTP services pick the header up by default, so this usually needs no agent change. Where propagation is impossible, link by a shared conversation id or by time, and say so in `basis`.
 
 Segment bytes may contain duplicates (OTLP acknowledges delivery only between one client and one server, and allows duplicates after reconnects), out-of-order data and partial traces. Consumers deduplicate by `(trace_id, span_id)`. OTLP traces are routinely incomplete for ordinary reasons such as sampling, so a missing parent proves incompleteness and its absence proves nothing.
 
@@ -241,7 +277,13 @@ Segment bytes may contain duplicates (OTLP acknowledges delivery only between on
 
 ### 6.3 `artifact` (`alf.artifact@1`): an opaque file kept as it was
 
-Adapters MUST keep the original: a native log (an Inspect `.eval` file, a garak `report.jsonl`, a Braintrust export, an EEE JSON file) is stored byte for byte as an artifact entry, with `native_format{name, version}`. The normalized `result` entries derived from it link back with `derived_from`. If a mapping later turns out wrong, the original is still there to convert again. The manifest holds `native_format`, `content{digest,size,media_type}` and an optional description. `summary`: `native_format`.
+Adapters MUST keep the original: a native log (an Inspect `.eval` file, a garak `report.jsonl`, a Braintrust export, an EEE JSON file, an ATIF trajectory) is stored byte for byte as an artifact entry, with `native_format{name, version}`. The normalized `result` entries derived from it link back with `derived_from`. If a mapping later turns out wrong, the original is still there to convert again. The manifest holds `native_format`, `content{digest,size,media_type}`, optional `members`, optional `derivation` and an optional description. `summary`: `native_format`.
+
+**Multi-file artifacts.** Some originals are more than one file: an ATIF v1 trajectory refers to sibling `images/` and `audio/` files, an ATIF v2 document refers to content-addressed blobs, and a Harbor trial is a directory of results, logs and verifier output. An artifact MAY list `members`, each with `path` (relative, using `/`), `digest`, `size` and `media_type`. `content` is then either the primary file (for example `trajectory.json`) or an archive that contains every member. Member paths MUST NOT be absolute and MUST NOT contain `..` segments. A bundle (section 10) that includes an artifact MUST include its members, or the verifier reports each missing member `unavailable`.
+
+**First-hand and converted evidence.** Every artifact and segment carries `derivation` (required): `native`, `converted` or `unknown`. An item produced from other evidence (an ATIF file converted from a harness's native session log, OpenTelemetry spans rebuilt from a trajectory, a v2 document upgraded from v1, an ATIF transcript stitched together from OpenTelemetry spans) records `derivation: {kind: converted, converter{name, version}, source}` with the digest of what it was made from, and links `derived_from` the source's entry where one exists. Producers MUST keep the source as well as the conversion. A conversion is a second rendering of the same account, not a second observation (3.2; section 9, V11).
+
+**Primary and derived trajectory documents.** When a harness produces both an ATIF events document and a consolidated trajectories document, both are stored; the consolidated one is `converted` from the events one. ALF MUST NOT assume a consolidated document can be regenerated byte for byte from its events: ATIF describes consolidation as deterministic but compares it semantically in its conformance suite, and its truncation depends on a configured size threshold.
 
 ### 6.4 `annotation` (`alf.annotation@1`): later statements about earlier evidence
 
@@ -305,6 +347,7 @@ A verifier takes a ledger or a bundle plus **trust inputs it chooses**: recorder
 | V8 | **Stream continuity**: for each telemetry stream, indices are consecutive and each `previous_digest` matches. Gaps are listed. | Segment entries |
 | V9 | **Summary**: each `summary` agrees with its payload where the payload is readable. | Payload |
 | V10 | **Independence**: subject, producer and recorder operator names compared (3.2); self-attested entries labelled. | Entries |
+| V11 | **Derivation**: only `native` evidence counts as a source. Evidence that traces back, through `derivation` links, to the same first-hand source is one observation, however many renderings exist; `unknown` evidence is reported as uncorroborated. A segment whose bytes carry a registered conversion fingerprint but which is declared `native` is reported `derivation_mismatch`. A conversion whose source is missing is reported, not rejected. | Entries, manifests, segment bytes |
 
 The verifier outputs a **report** (JSON, schema to be defined) with five parts: `verified` (what was checked and passed), `failures`, `not_checked` (what could not be checked, with the reason), `assumptions` (every trust input used) and `limits` (fixed text: ALF does not show the agent is secure or the evidence complete; operator names are assertions unless keys are bound; only these cases were run). **A verification never reports success by omission.** The report states the highest level (3.3) it established.
 
@@ -312,7 +355,7 @@ Tamper cases the conformance suite will include (the small vectors in `test-vect
 
 ## 10. Bundles
 
-A **bundle** is a read-only package for handing a subset of evidence to someone who was not there (an auditor, a customer). A manifest `bundle.json` (media type `application/vnd.alf.bundle+json`) lists: the ledger `origin`; one or more signed checkpoints; the entries, each with its inclusion proof (index, tree size, audit path); the digests of included content with their paths in the package; optional consistency proofs between the checkpoints; optional witness cosignatures and timestamp tokens. Content lives in `content/<hex digest>` files. Packaging (zip or tar) is not normative. A bundle can be verified offline with section 9, and may omit content (the digest remains and the verifier reports `unavailable`).
+A **bundle** is a read-only package for handing a subset of evidence to someone who was not there (an auditor, a customer). A manifest `bundle.json` (media type `application/vnd.alf.bundle+json`) lists: the ledger `origin`; one or more signed checkpoints; the entries, each with its inclusion proof (index, tree size, audit path); the digests of included content with their paths in the package; optional consistency proofs between the checkpoints; optional witness cosignatures and timestamp tokens. Content lives in `content/<hex digest>` files; the members of a multi-file artifact (6.3) are included as content in the same way. Packaging (zip or tar) is not normative. A bundle can be verified offline with section 9, and may omit content (the digest remains and the verifier reports `unavailable`).
 
 ## 11. Protocol outline (non-normative in 0.1)
 
@@ -381,5 +424,7 @@ Informative. Status as read on 17 December 2026 unless noted. Items marked * wer
 - DSSE protocol 1.0.2; in-toto Attestation Framework, Statement v1.
 - OpenTelemetry Semantic Conventions for GenAI, v0.1.0 in the standalone repository, all areas "Development"; OTLP 1.12.0; OpenInference specification.*
 - Every Eval Ever schema 0.3.0 (main) and pull request 374 (0.4.0, open).*
+- Agent Trajectory Interchange Format (ATIF): v2.0 specification (Final, 18 December 2026), https://atif.harborframework.com/spec/v2.0; v1 RFC 0001 (v1.0 to v1.8) in the Harbor repository; JSON Schemas with `$id` under https://atif.dev/schema/v2.0/. Apache-2.0. Read 20 December 2026; see `docs/atif-analysis.md`.
+- Harbor framework trial result and verifier models, and the `harbor-atif2otel` converter (Apache-2.0).*
 - NIST OSCAL v1.2.3, Assessment Results model.*
 - Konsenso prototype: evidence ledger, attestation statement, stage-and-origin design note (internal).

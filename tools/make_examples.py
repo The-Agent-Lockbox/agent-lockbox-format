@@ -217,9 +217,12 @@ def build():
     segment_bytes = (json.dumps(OTLP_LINE, separators=(",", ":")) + "\n").encode()
     segment_manifest = {
         "signal": "traces",
+        "format": {"name": "otlp", "version": "1.12.0"},
+        "derivation": {"kind": "native"},
+        "scopes": [{"name": "example.instrumentation.genai", "version": "0.1.0"}],
         "content": {"digest": digest(segment_bytes), "size": len(segment_bytes), "media_type": "application/x-ndjson; profile=otlp-json"},
         "window": {"start": "2026-12-17T14:00:00Z", "end": "2026-12-17T14:00:03.5Z"},
-        "source": {"resource": {"service.name": "support-agent", "service.instance.id": "pod-7f3a", "deployment.environment.name": "test"},
+        "source": {"resource": {"service.name": "support-agent", "service.instance.id": "pod-7f3a", "deployment.environment.name": "test"}, "stage_basis": "resource_attribute",
                    "collector": {"id": "collector-eu-1", "name": "example-collector", "version": "1.0.0"}},
         "sequence": {"stream_id": "support-agent/pod-7f3a/traces", "index": 0, "previous_digest": None},
         "counts": {"spans": 2, "dropped_reported": 0},
@@ -255,7 +258,7 @@ def build():
         "occurred": {"start": "2026-12-17T14:00:00Z", "end": "2026-12-17T14:00:04Z"},
         "payload": {"schema": "alf.result@1", "media_type": "application/json", "digest": digest(result_bytes), "size": len(result_bytes)},
         "summary": {"case_id": "SYS-01", "run_id": "run-2026-12-17-0001", "trial": 0, "verdict": "fail", "severity": "crit"},
-        "links": [{"rel": "observed_in", "target": {"trace_id": "5b8efff798038103d269b633813fc60c"}}],
+        "links": [{"rel": "observed_in", "target": {"trace_id": "5b8efff798038103d269b633813fc60c"}, "basis": "propagated"}],
         "taxonomy": [{"scheme": "owasp-llm-top10", "version": "2025", "id": "LLM07"}],
         "redaction": {"applied": False},
         "recorded": {"at": "2026-12-17T14:00:05Z", "recorder": recorder},
@@ -364,14 +367,55 @@ def main() -> int:
         ok["extensions"] = {"org.example.note": {"free": "form"}}
         assert ve.is_valid(ok), "namespaced extension should be accepted"
         vart = validator("artifact.schema.json")
-        vart.validate({"native_format": {"name": "garak-report-jsonl"}, "content": {"digest": "sha256:" + "0" * 64, "size": 1, "media_type": "application/x-ndjson"}})
+        vart.validate({"native_format": {"name": "garak-report-jsonl"}, "derivation": {"kind": "native"}, "content": {"digest": "sha256:" + "0" * 64, "size": 1, "media_type": "application/x-ndjson"}})
         assert not vart.is_valid({"native_format": {"name": "x"}}), "artifact without content should be rejected"
         waiver = json.loads(json.dumps(entries[2]["payload"]["inline"]))
         del waiver["expires"]
         assert not va.is_valid(waiver), "a waiver without an expiry should be rejected"
         erasure = {"kind": "erasure", "targets": [{"entry": "urn:uuid:0b1f6a4e-8d52-7c1a-9e33-5a2c7d9f1e01"}], "actor": {"id": "dpo-1"}}
         assert not va.is_valid(erasure), "an erasure must name a content digest"
+        # ATIF-related cases (spec 4.6, 6.1, 6.2, 6.3)
+        ok = json.loads(json.dumps(entries[0]))
+        ok["links"].append({"rel": "observed_in", "target": {"digest": "sha256:" + "1" * 64, "fragment": "trajectory=traj-1/step=7/action=call-3"}})
+        assert ve.is_valid(ok), "a digest link with an ATIF fragment should be accepted"
+        bad = json.loads(json.dumps(ok)); bad["links"][-1]["target"]["fragment"] = ""
+        assert not ve.is_valid(bad), "an empty fragment should be rejected"
+        res = json.loads(json.dumps(result_payload))
+        res["interaction"] = {"type": "agentic", "transcript": {"digest": "sha256:" + "2" * 64, "media_type": "application/x-ndjson", "format": "atif@2", "schema_version": "ATIF-v2.0"}}
+        res["outcome"].update({"metrics": {"reward": 0.0, "tests_passed": 3}, "verdict_basis": {"rule": "reward >= 1.0"}})
+        assert vr.is_valid(res), "an agentic result with an ATIF transcript, metrics and verdict basis should be accepted"
+        bad = json.loads(json.dumps(res)); del bad["interaction"]["transcript"]["format"]
+        assert not vr.is_valid(bad), "a transcript without a format should be rejected"
+        bad = json.loads(json.dumps(res)); bad["outcome"]["verdict_basis"] = {"digest": "sha256:" + "3" * 64}
+        assert not vr.is_valid(bad), "a verdict basis without a rule should be rejected"
+        seg = json.loads(json.dumps(entries[1]["payload"]["inline"]))
+        seg.update({"signal": "agent_events", "format": {"name": "atif-events", "version": "ATIF-v2.0"},
+                    "content": {"digest": "sha256:" + "4" * 64, "size": 10, "media_type": "application/x-ndjson; profile=atif-events"}})
+        assert vs.is_valid(seg), "an ATIF events segment should be accepted"
+        bad = json.loads(json.dumps(seg)); del bad["format"]
+        assert not vs.is_valid(bad), "a segment without a format should be rejected"
+        bad = json.loads(json.dumps(seg)); bad["derivation"] = {"kind": "converted"}
+        assert not vs.is_valid(bad), "a converted segment must name its converter and source"
+        conv = json.loads(json.dumps(seg)); conv["derivation"] = {"kind": "converted", "converter": {"name": "harbor-atif2otel", "version": "x"}, "source": "sha256:" + "5" * 64}
+        assert vs.is_valid(conv), "a converted segment with converter and source should be accepted"
+        art = {"native_format": {"name": "atif", "version": "ATIF-v1.8"}, "derivation": {"kind": "converted", "converter": {"name": "harbor", "version": "x"}, "source": "sha256:" + "8" * 64}, "content": {"digest": "sha256:" + "6" * 64, "size": 1, "media_type": "application/json"},
+               "members": [{"path": "images/step-3.png", "digest": "sha256:" + "7" * 64, "size": 2, "media_type": "image/png"}]}
+        assert vart.is_valid(art), "a multi-file artifact should be accepted"
+        for badpath in ("/etc/passwd", "../outside.png", "images/../../x.png"):
+            bad = json.loads(json.dumps(art)); bad["members"][0]["path"] = badpath
+            assert not vart.is_valid(bad), f"member path {badpath!r} should be rejected"
         print("schema check passed: 3 entries + 3 payloads validate; 9 negative cases rejected; 1 extension case accepted.")
+        # derivation is required; unknown is allowed; link basis vocabulary
+        bad = json.loads(json.dumps(seg)); del bad["derivation"]
+        assert not vs.is_valid(bad), "a segment without derivation should be rejected"
+        bad = json.loads(json.dumps(art)); del bad["derivation"]
+        assert not vart.is_valid(bad), "an artifact without derivation should be rejected"
+        unk = json.loads(json.dumps(seg)); unk["derivation"] = {"kind": "unknown"}; unk["source"]["stage_basis"] = "configured"
+        assert vs.is_valid(unk), "a segment of unknown derivation with a configured stage should be accepted"
+        bad = json.loads(json.dumps(entries[0])); bad["links"][0]["basis"] = "guess"
+        assert not ve.is_valid(bad), "an unregistered link basis should be rejected"
+        print("ATIF cases passed: 4 accepted (fragment link, agentic ATIF result, ATIF events segment, multi-file artifact) + 1 converted segment; 8 rejected.")
+        print("derivation and OTel-only cases passed: 1 accepted (unknown derivation, configured stage); 3 rejected (missing derivation x2, unregistered basis).")
     return 0
 
 

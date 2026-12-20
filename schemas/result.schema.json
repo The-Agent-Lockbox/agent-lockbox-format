@@ -212,7 +212,8 @@
           "type": "object",
           "required": [
             "digest",
-            "media_type"
+            "media_type",
+            "format"
           ],
           "properties": {
             "digest": {
@@ -222,7 +223,12 @@
               "type": "string"
             },
             "format": {
-              "type": "string"
+              "type": "string",
+              "description": "Registered transcript format: atif@1, atif@2, atif-events@2, atif-archive@2, or name@version for others (spec 6.1)."
+            },
+            "schema_version": {
+              "type": "string",
+              "description": "The producer's exact version string, e.g. ATIF-v1.8 or ATIF-v2.0."
             }
           },
           "description": "A transcript held elsewhere, when it is too large or too sensitive to inline."
@@ -318,6 +324,30 @@
               "type": "integer"
             }
           }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Named numeric metrics, e.g. Harbor verifier rewards or EEE metrics."
+        },
+        "verdict_basis": {
+          "type": "object",
+          "required": [
+            "rule"
+          ],
+          "properties": {
+            "rule": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "description": "The rule that turned metrics into the verdict, e.g. reward >= 1.0."
         }
       }
     },

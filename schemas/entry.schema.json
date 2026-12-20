@@ -353,6 +353,11 @@
               "properties": {
                 "digest": {
                   "$ref": "#/$defs/Digest"
+                },
+                "fragment": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Points inside the content named by digest. Syntax registered per format; for ATIF: trajectory=<id>[/step=<n>][/action=<id>] or event=<id> (spec 4.6)."
                 }
               }
             },
@@ -386,6 +391,22 @@
               }
             }
           ]
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "propagated",
+                "shared_id",
+                "time_window"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^x-[a-z0-9-]+$"
+            }
+          ],
+          "description": "How the producer knows the link holds; recommended for observed_in (spec 4.6)."
         }
       }
     },

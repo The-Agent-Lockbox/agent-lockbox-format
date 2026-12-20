@@ -37,10 +37,23 @@
   "payload": {
     "schema": "alf.telemetry-segment@1",
     "media_type": "application/json",
-    "digest": "sha256:558bbf72e73b781cc8f21e074944d4e2034953aff30e366f7285a006a504149a",
-    "size": 847,
+    "digest": "sha256:6af8dca89f1e1e9b82b41957de4be9bebabaa9dfa814cb4639c77b000f763165",
+    "size": 1027,
     "inline": {
       "signal": "traces",
+      "format": {
+        "name": "otlp",
+        "version": "1.12.0"
+      },
+      "derivation": {
+        "kind": "native"
+      },
+      "scopes": [
+        {
+          "name": "example.instrumentation.genai",
+          "version": "0.1.0"
+        }
+      ],
       "content": {
         "digest": "sha256:f4a7a61333261ae65ba0a14420e0f42acf3ff25dc0ed6820245f7fd2ebe5c622",
         "size": 1355,
@@ -56,6 +69,7 @@
           "service.instance.id": "pod-7f3a",
           "deployment.environment.name": "test"
         },
+        "stage_basis": "resource_attribute",
         "collector": {
           "id": "collector-eu-1",
           "name": "example-collector",

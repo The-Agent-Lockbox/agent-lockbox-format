@@ -25,7 +25,7 @@ Principles:
 | **`alf` CLI** | `init`, `append`, `verify`, `checkpoint`, `proof`, `bundle create` and `verify`, `import <adapter>`, `export <format>`, `seal-otlp`, `keys generate` | Python | S |
 | **`alf-ledgerd`** | The HTTP recorder service of spec section 11: admission, sequencing, checkpoint publication, proofs, content endpoints. A single writer per ledger. | Python ASGI app on `alf-store` | M |
 | **`alf-adapters`** | Importers, each emitting an artifact plus derived results. Priority order: Inspect `.eval`; Every Eval Ever (both directions); garak `report.jsonl`; Konsenso v0 ledger; Braintrust export; promptfoo and PyRIT once their formats are read | Python plugins (entry points) | M, then S each |
-| **`alf-otlp`** | Sealing of OpenTelemetry data into segments (section 4) | Python first; a Go Collector exporter later | M, then M |
+| **`alf-otlp`** | Sealing of OpenTelemetry data (and ATIF events streams) into segments, with derivation defaults, instrumentation scopes and conversion-fingerprint checks (section 4) | Python first; a Go Collector exporter later | M, then M |
 | **`alf-export`** | EEE export; OSCAL Assessment Results export (experimental); `gen_ai.evaluation.result` write-back | Python | M |
 | **`alf-conform`** | The conformance suite: JSON vectors for canonicalization, leaf and root hashes, proofs, checkpoints, signatures, bundles, tamper cases, plus a runner that drives any implementation's `verify` CLI | Data plus a small runner | M |
 | **Witness** | **Not built.** Document how to run an existing C2SP-compatible witness (the Sigstore documentation names OmniWitness) and provide `alf verify --witness-policy` | Reuse | S |
@@ -60,6 +60,40 @@ The risk in this project is not hashing. It is sealing a continuous, high-volume
 **Phase 2 (production).** A Go **Collector exporter** (so it can be distributed in a Collector build and carried by the OpenTelemetry ecosystem) with the same sealing behaviour. This is the version a foundation-hosted project would want. It is the most work and depends on Collector APIs staying stable enough.
 
 Things to measure before promising anything: sealing throughput per core; end-to-end latency from span end to checkpoint; ledger growth per million spans (entries per segment is tiny; content size dominates); behaviour when the recorder is down (the receiver must buffer to disk and never block the application); duplicate handling on retry.
+
+### 4.1 OpenTelemetry-only teams: the shortest path
+
+Many teams will have OpenTelemetry and nothing else, with or without the GenAI semantic conventions, and no ATIF. The design goal is that they can adopt ALF without touching their agents.
+
+1. **Point a copy of the data at the sealer.** Add one exporter to the Collector pipeline they already run. Their current backend keeps receiving everything. Illustrative Collector configuration:
+
+   ```yaml
+   exporters:
+     otlphttp/alf:
+       endpoint: http://alf-sealer:4318
+   service:
+     pipelines:
+       traces:
+         receivers: [otlp]
+         exporters: [otlphttp/current-backend, otlphttp/alf]
+   ```
+
+2. **Say which stage each pipeline is.** If the resource attributes carry `deployment.environment.name`, nothing to do. Otherwise one setting per sealer pipeline (`stage: production`), recorded as `stage_basis: configured`.
+3. **Link test results to traces.** The reference harness adapters (and `konsenso-oss-cli`'s HTTP target, when ported) generate a W3C `traceparent` for every request to the agent and write the trace id into the result's `observed_in` link with `basis: propagated`. OpenTelemetry-instrumented HTTP services extract that header by default, so the agent's spans join the harness's trace with no code change. When the agent cannot propagate, the adapter falls back to a shared conversation id or a time window and records that basis.
+4. **Nothing else is required.** No ATIF, no GenAI conventions, no SDK change. Without the GenAI conventions ALF still seals, links and verifies; it just derives less about agent structure.
+
+An optional OpenTelemetry-to-ATIF stitcher may come later for teams that want transcripts. Its output is always `derivation: converted`, naming the segments it was built from, so it never counts as a second source.
+
+### 4.2 Guarding against converted telemetry
+
+Telemetry rebuilt from a trajectory (Harbor's `harbor-atif2otel`, or any similar tool) can pass through an ordinary Collector and arrive looking first-hand. The sealer therefore:
+
+- writes `derivation` on every segment, defaulting to `unknown` unless the operator declares the pipeline `native` end to end;
+- records the instrumentation `scopes` present in each segment;
+- checks every span against the fingerprint registry before sealing (first entry: the `atif.schema_version` attribute that `harbor-atif2otel` sets), and marks a segment with a fingerprint `converted`, logging a warning if the pipeline was declared `native`;
+- never upgrades `unknown` to `native` on its own.
+
+The verifier implements V11: it builds the derivation graph, counts only `native` roots as sources, reports `unknown` evidence as uncorroborated, and reports `derivation_mismatch` when a fingerprint appears in a segment declared `native`. Fingerprints catch known converters only, so the report says so.
 
 ## 5. Key handling
 

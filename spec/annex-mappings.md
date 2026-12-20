@@ -14,7 +14,7 @@ EEE is the closest existing work and is community-governed. ALF should reuse its
 
 - Both EEE schemas set `additionalProperties: false` at the top level. The sanctioned free-form slot, `additional_details`, accepts only string values. Extending EEE with agent-test semantics therefore needs upstream schema changes.
 - EEE has no integrity or provenance beyond a file or sample checksum (`sha256` or `md5`, with no statement of exactly which bytes are hashed). Timestamps have no enforced format (`retrieved_timestamp` is described as epoch but typed as an unconstrained string; EEE issue 237). `evaluation_id` is built from benchmark, model and a timestamp, and is not content-addressed.
-- Version 0.4.0 moves transcripts out of sample rows into a separate traces file in the ATIF trajectory format, and drops `is_correct`.
+- Version 0.4.0 moves transcripts out of sample rows into a separate traces file in the ATIF trajectory format (ATIF v1.0 to v1.8 when read), and drops `is_correct`. ALF makes the same choice for agentic transcripts (specification 6.1; section H below), so an EEE 0.4.0 trace and an ALF transcript can be the same stored file.
 
 **Recommendation:** (1) store unmodified EEE files as `artifact` entries (`native_format: every-eval-ever.eval 0.3.0`, and the samples and traces files likewise); (2) provide converters EEE to `alf.result` and back, and keep a `crosswalk` of EEE identifiers in each result; (3) take the small gaps upstream as EEE proposals (a defined timestamp format, a precise statement of what the checksum covers, a typed judge block, which is EEE issue 324); (4) do not ask EEE to take on stage, origin, attack semantics or integrity, which belong to evidence storage and not to benchmark reporting.
 
@@ -142,3 +142,57 @@ The prototype and `konsenso-oss-cli` write a JSONL file in which each record's h
 ## G. in-toto and SCITT
 
 ALF entries are not in-toto statements, but a set of entries is a natural **subject** for one: an in-toto Statement v1 whose subjects are agent build digests and whose predicate summarizes a run (the prototype's attestation is of this shape, signed with DSSE). A predicate type for agent assessments would go through in-toto's predicate-proposal process (a pull request using the ITE-9 template, discussed at the monthly community meeting). That is a companion specification, not part of ALF 0.1. SCITT is covered in the main specification, section 7.7.
+
+## H. ATIF (Agent Trajectory Interchange Format) and Harbor
+
+Sources, read 20 December 2026: the ATIF v2.0 specification (https://atif.harborframework.com/spec/v2.0, read in full), the ATIF v1 RFC 0001 and Pydantic models in the Harbor repository, ATIF's OpenTelemetry guide and canonical actions catalog, the ATIF JSON Schemas, Harbor's trial and verifier result models, and the `harbor-atif2otel` source. Both projects are Apache-2.0. The evidence table and reasoning are in `docs/atif-analysis.md`.
+
+### H.1 Role
+
+ATIF is ALF's transcript format for agentic runs (specification 6.1). ATIF files are stored unmodified as `artifact` entries (with members for media and blobs), live ATIF events streams can be sealed as `telemetry_segment` entries (`signal: agent_events`), and ALF `result` entries point into them with fragment links (4.6). ATIF carries no verdicts, no stage or origin, and no integrity beyond blob digests; those come from ALF.
+
+### H.2 Versions
+
+- ATIF v1.0 to v1.8: one JSON object per run (`trajectory.json`); v1.8 is the final v1 release. v2.0 (Final, 18 December 2026): NDJSON, with an events document (`.atif-e.jsonl`, append-only, written live) and a trajectories document (`.atif.jsonl`, consolidated), plus an archive (`.atif.tar.zst`).
+- Harbor writes v1 and v2 side by side until 31 March 2027 and defaults to v2 from 1 April 2027; v1 files stay readable with no end date.
+- **Policy:** store whatever the producer wrote. A conversion between majors (the ATIF SDK's `upgrade_v1` and `downgrade_to_v1`, or `atif convert`) is a separate artifact with `derivation: converted`, never a replacement. Record the exact `schema_version` in `interaction.transcript.schema_version` and `native_format.version`.
+
+### H.3 ATIF fields to ALF
+
+| ATIF | ALF | Notes |
+|---|---|---|
+| The document | `artifact` with `native_format {name: atif, version}`; referenced from `result.interaction.transcript` | Format values `atif@1`, `atif@2`, `atif-events@2`, `atif-archive@2`. |
+| v1 `images/`, `audio/` files; v2 blobs `blobs/sha256/<2>/<64>` | artifact `members` | Store blob bytes uncompressed: ATIF digests are computed over the uncompressed payload, so the ALF digest then has the same hex. |
+| v2 `MediaSource.digest`, `urn:sha256:<hex>` | `sha256:<hex>` | Same hash, different prefix. Adapters translate. ATIF tooling checks digest format only; ALF verification checks values. |
+| `agent` (`name`, `version`, `model`; v2 `tools`, `skills`, `mcp_servers`, `subagents`, `system_instructions`) | `subject.system` (`name`, `version`, `model`) | The configuration beyond name and version has no ALF field yet (descriptor digest, P2 in the analysis). Never copy `system_instructions` into an entry. |
+| v2 `environments[]` (OS, `sandbox`, `vcs.commit`, `vcs.dirty`) | `subject.environment`, or `build_digest` when a commit pins the build | Execution environment, not stage. Stage and origin are set by the adapter from context. |
+| `session_id`, `trajectory_id`, `step_id`, v2 `action_id`, `event_id`; v1 `tool_call_id` | fragment syntax `trajectory=<id>/step=<n>/action=<id>`, `event=<id>` | Use `event=` for open streams; step numbers are provisional until consolidation. |
+| v2 `Action` (`name`, `arguments`, `output`, `executor`, `errored`, `approval`, `canonical`); v1 `tool_calls` and `observation.results` | referenced by fragment, not copied into `observations.tool_calls` | Canonical facts useful as evidence: `shell_command.exit_code`, `file_write.before_digest` and `after_digest`, `web_fetch.response_status`, `subagent.trajectory_id`, `approval.decision` and `authority`. |
+| v2 lineage (`parent_trajectory_id`, `parent_reason` = `subagent`, `fork`, `retry` …); v1 `subagent_trajectories`, `subagent_trajectory_ref` | fragments naming the child trajectory | ALF does not model multi-agent structure; it inherits ATIF's. |
+| `StepMetrics` / v1 `Metrics` (tokens, `cost_usd`) and `final_metrics` | `result.usage` (run totals) | Per-step figures stay in the transcript. |
+| `modified_fields` with `RedactionInfo` (`strategy`, `reason`) and `TruncationInfo` | `redaction` on the entry; lossy truncation reported by the verifier (analysis S8, P2) | Same principle as ALF section 8: digests cover post-redaction bytes. |
+| Extension records, for example verifier verdicts under an evaluation namespace | `result` entries | ATIF names `com.harborframework.evaluation` but does not define it; adapters MAY read such records into results and record the namespace in `crosswalk`. |
+| Timestamps: RFC 3339 with any offset | RFC 3339 UTC with `Z` | Adapters normalise for ALF fields; the original stays in the artifact. |
+
+### H.4 Harbor trial results to ALF
+
+Harbor's `TrialResult` (`result.json`, `schema_version` 1) and verifier output. Trial naming and the format of `task_checksum` were not confirmed from source.
+
+| Harbor | ALF | Notes |
+|---|---|---|
+| The trial directory (`agent/`, `verifier/`, `artifacts/manifest.json`, `config.json`, `lock.json`, `result.json`, `trial.log`) | one `artifact` with `members` (`native_format: harbor-trial 1`) | Keeps verifier stdout and stderr, which explain the reward. |
+| `id` (UUID), `trial_name`, job name | `run.id` from job and trial; `crosswalk.harbor_trial_id` | |
+| `task_name`, `task_id` (local, git or package) | `case.id`; `crosswalk.harbor_task_id` | |
+| `task_checksum` | `crosswalk.harbor_task_checksum` | Not `case.digest` until its algorithm is known. |
+| `agent_info` (`name`, `version`, `model_info`) | `subject.system` | `origin: harness`; stage from context, usually `test` or `unknown`. |
+| `verifier_result.rewards` (named numbers; `reward.txt` gives a single `reward`) | `outcome.metrics` | |
+| How the verdict is reached | `outcome.verdict` with `outcome.verdict_basis.rule` set by the adapter's configuration (for example `reward >= 1.0`) | Harbor itself produces rewards, not verdicts. |
+| `reward_valid: false`, `exception_info` | `outcome.verdict: inconclusive` (or `error` when the trial itself failed), rationale from the exception type | |
+| Token and cost totals | `usage` | |
+| `n_samples` (samples per task and agent) | `run.trials`; the sample index as `run.trial` | Index naming not confirmed. |
+
+### H.5 OpenTelemetry and conversions
+
+- ATIF's guide gives an illustrative mapping only: `gen_ai.conversation.id` to `session_id`, `invoke_agent` spans to trajectories, inference spans to steps, `execute_tool` to actions. Trace and span ids are not first-class in ATIF (extensions only, no standard namespace), and there is no normative OpenTelemetry-to-ATIF mapping. ALF links are where such correlations belong.
+- `harbor-atif2otel` builds OpenTelemetry spans from an ATIF v1 trajectory, with OpenInference attributes (not `gen_ai.*`); it drops step and tool-call ids and truncates arguments to 2048 bytes and other text to 10240 bytes. Its output, if stored, is a `telemetry_segment` with `derivation: converted`, naming the trajectory as its source. It is never independent telemetry (specification V11). Its spans carry the attribute `atif.schema_version`, which is the first entry in ALF's conversion-fingerprint registry (specification 6.2): a sealer that sees it records the segment `converted` even when nobody declared it.
+- **OpenTelemetry without ATIF** needs no mapping at all: segments hold the OTLP bytes, and results link to traces with `observed_in` (specification 6.1, option 1; 6.2, *OpenTelemetry-only deployments*).

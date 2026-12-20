@@ -15,19 +15,20 @@ Teams face the same problem when they compare pre-release evaluations, behaviour
 ## What ALF defines
 
 - **One entry format** for all agent evidence: who or what it is about (system, version, build digest, stage, origin), who produced it, when, what it contains (by digest), and how it links to other evidence.
-- **Two payload shapes for two kinds of evidence.** *Results*: point-in-time verdicts from evals, red-team attacks and tests. *Telemetry segments*: sealed batches of OpenTelemetry data, with per-stream continuity so a removed stretch is detectable. Plus opaque artifacts (native logs kept byte for byte) and annotations (reviews, waivers, corrections, erasures).
+- **Two payload shapes for two kinds of evidence.** *Results*: point-in-time verdicts from evals, red-team attacks and tests. *Telemetry segments*: sealed batches of OpenTelemetry data or live agent event streams (ATIF), with per-stream continuity so a removed stretch is detectable. Plus opaque artifacts (native logs kept byte for byte) and annotations (reviews, waivers, corrections, erasures).
 - **A tamper-evident ledger**: an append-only Merkle log with signed, witnessed checkpoints, and bundles that let an auditor verify a subset offline.
 - **A verification method whose report says what it did not check.**
 - **Four conformance levels** (interchange, sealed, attributed, independent), so "independent" is something a verifier can test and not just a claim.
 
-It does **not** define evaluation methodology, scores, test content, taxonomies, or retention rules. It builds on [Every Eval Ever](https://evalevalai.com/every_eval_ever/) (result vocabulary), OpenTelemetry and OpenInference (telemetry), RFC 9162 and the C2SP transparency-log specs (ledger), DSSE and in-toto (signatures), and can export to NIST OSCAL for control-framework users.
+It does **not** define evaluation methodology, scores, test content, taxonomies, or retention rules. It builds on [Every Eval Ever](https://evalevalai.com/every_eval_ever/) (result vocabulary), [ATIF](https://atif.harborframework.com/) (agent transcripts), OpenTelemetry and OpenInference (telemetry), RFC 9162 and the C2SP transparency-log specs (ledger), DSSE and in-toto (signatures), and can export to NIST OSCAL for control-framework users.
 
 ## Read in this order
 
 | File | What it is |
 |---|---|
 | [`spec/ALF-0.1-strawman.md`](spec/ALF-0.1-strawman.md) | The specification, with open questions in section 15 |
-| [`spec/annex-mappings.md`](spec/annex-mappings.md) | Mappings to Every Eval Ever, OSCAL, OpenTelemetry, OpenInference, Inspect, garak, Braintrust, and the Konsenso prototype ledger |
+| [`spec/annex-mappings.md`](spec/annex-mappings.md) | Mappings to Every Eval Ever, OSCAL, OpenTelemetry, OpenInference, Inspect, garak, Braintrust, ATIF and Harbor, and the Konsenso prototype ledger |
+| [`docs/atif-analysis.md`](docs/atif-analysis.md) | Evidence table and recommendations on accommodating ATIF |
 | [`docs/reference-implementation.md`](docs/reference-implementation.md) | Description of the proposed open source reference implementation, milestones, and the open-core line |
 | [`docs/path-to-neutral-home.md`](docs/path-to-neutral-home.md) | Where this could be hosted (AAIF first, FINOS second), process, and what is unknown |
 | [`schemas/`](schemas) | JSON Schemas (draft 2020-12): entry, result, telemetry segment, artifact, annotation |

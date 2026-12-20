@@ -2,22 +2,25 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.org/alf/0.1/telemetry-segment.schema.json",
   "title": "alf.telemetry-segment@1 payload (strawman)",
-  "description": "The manifest of a sealed batch of OpenTelemetry data. The manifest is small and holds no personal data, so it is carried inline in the entry. The data itself is the bytes named by `content`, held in the content store.",
+  "description": "The manifest of a sealed batch of stream data (OpenTelemetry signals or ATIF events). The manifest is small and holds no personal data, so it is carried inline in the entry. The data itself is the bytes named by `content`, held in the content store.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "signal",
+    "format",
     "content",
     "window",
     "source",
-    "sequence"
+    "sequence",
+    "derivation"
   ],
   "properties": {
     "signal": {
       "enum": [
         "traces",
         "logs",
-        "metrics"
+        "metrics",
+        "agent_events"
       ]
     },
     "content": {
@@ -39,7 +42,7 @@
         },
         "media_type": {
           "type": "string",
-          "description": "application/x-ndjson; profile=otlp-json, or application/x-protobuf-delimited; profile=otlp"
+          "description": "application/x-ndjson; profile=otlp-json, application/x-protobuf-delimited; profile=otlp, or application/x-ndjson; profile=atif-events"
         }
       }
     },
@@ -90,6 +93,14 @@
               "type": "string"
             }
           }
+        },
+        "stage_basis": {
+          "enum": [
+            "resource_attribute",
+            "configured",
+            "unknown"
+          ],
+          "description": "How the stage was determined (spec 6.2)."
         }
       }
     },
@@ -218,6 +229,100 @@
         }
       },
       "description": "Optional separate object listing the trace_ids in the segment, so a result can be linked to its traces without reading the data."
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "enum": [
+                "otlp",
+                "atif-events"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^x-[a-z0-9-]+$"
+            }
+          ]
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "description": "Stream format: otlp with the OTLP version, or atif-events with the ATIF version."
+    },
+    "derivation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "native",
+            "converted",
+            "unknown"
+          ]
+        },
+        "converter": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "converted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "converter",
+          "source"
+        ]
+      },
+      "description": "Required. native: produced while the agent ran; converted: produced from other evidence named by source; unknown: the producer cannot tell (spec 6.2, 6.3)."
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "OpenTelemetry instrumentation scopes seen in the segment."
     }
   }
 }
